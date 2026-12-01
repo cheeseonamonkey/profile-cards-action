@@ -65,6 +65,10 @@ describe('readInputs', () => {
       font: 'Roboto',
       monoFont: 'Roboto Mono',
       languageLimit: 8,
+      phaseGranularity: 'balanced',
+      phaseLatent: true,
+      phaseSubcategories: true,
+      phaseActiveMonths: 6,
       commitSweepLimit: 0,
       legend: 'ramp',
       badges: [],
@@ -87,6 +91,7 @@ describe('readInputs', () => {
       'repositories',
       'portfolio',
       'languages',
+      'phases',
     ]);
     expect(inputs.layout).toBe('split');
     expect(inputs.themeIds).toEqual(['light', 'dark']);
@@ -106,10 +111,28 @@ describe('readInputs', () => {
     expect(readInputs().cards).toEqual(['languages', 'overview', 'rhythm']);
   });
 
+  it('should parse the phase tuning knobs', () => {
+    setInputs({
+      ...VALID_INPUTS,
+      'phase-latent': 'false',
+      'phase-subcats': 'false',
+      'phase-months': '3',
+    });
+    const inputs = readInputs();
+    expect(inputs.phaseLatent).toBe(false);
+    expect(inputs.phaseSubcategories).toBe(false);
+    expect(inputs.phaseActiveMonths).toBe(3);
+  });
+
+  it('should reject a non-positive phase-active-months', () => {
+    setInputs({ ...VALID_INPUTS, 'phase-months': '0' });
+    expect(() => readInputs()).toThrow('Invalid phase-months');
+  });
+
   it('should reject an unknown card', () => {
     setInputs({ ...VALID_INPUTS, cards: 'overview,bogus' });
     expect(() => readInputs()).toThrow(
-      'Unknown card "bogus". Valid: overview, momentum, contributions, lifetime, composition, rhythm, cadence, repositories, portfolio, languages.'
+      'Unknown card "bogus". Valid: overview, momentum, contributions, lifetime, composition, rhythm, cadence, repositories, portfolio, languages, phases.'
     );
   });
 

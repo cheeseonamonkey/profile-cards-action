@@ -44,7 +44,14 @@ async function run(): Promise<void> {
   const fontFaceCss = await resolveFonts(inputs.font, inputs.monoFont);
   const themes = inputs.themeIds.map((id) => themeFor(id, inputs.palette));
 
-  const options = { languageLimit: inputs.languageLimit, legend: inputs.legend };
+  const options = {
+    languageLimit: inputs.languageLimit,
+    phaseGranularity: inputs.phaseGranularity,
+    phaseLatent: inputs.phaseLatent,
+    phaseSubcategories: inputs.phaseSubcategories,
+    phaseActiveMonths: inputs.phaseActiveMonths,
+    legend: inputs.legend,
+  };
 
   // Relative path -> SVG. Cards first, then badges under `badges/`.
   const files = new Map<string, string>();

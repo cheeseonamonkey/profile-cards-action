@@ -8,6 +8,7 @@ import type {
   LanguageSlice,
   ProfileData,
   RepoCommits,
+  RepoDocument,
   TrailingCalendar,
   YearActivity,
 } from '../model.js';
@@ -314,6 +315,21 @@ export async function fetchProfile(
   const sourceRepos = repoNodes.filter((repo) => !repo.isFork && !repo.isArchived);
   const languages = aggregateLanguages(repoNodes);
 
+  // The same source population as the languages card, kept as text: one
+  // document per repository, in creation order so lifetime views read
+  // left to right without re-sorting.
+  const documents: RepoDocument[] = sourceRepos
+    .map((repo) => ({
+      nameWithOwner: repo.nameWithOwner,
+      name: repo.name,
+      createdAt: repo.createdAt,
+      pushedAt: repo.pushedAt,
+      description: repo.description,
+      topics: (repo.repositoryTopics?.nodes ?? []).map((node) => node.topic.name),
+      languages: (repo.languages?.edges ?? []).map((edge) => edge.node.name),
+    }))
+    .toSorted((a, b) => a.createdAt.localeCompare(b.createdAt) || a.nameWithOwner.localeCompare(b.nameWithOwner));
+
   const portfolio: PortfolioRepo[] = sourceRepos
     .map((repo) => ({
       nameWithOwner: repo.nameWithOwner,
@@ -350,6 +366,7 @@ export async function fetchProfile(
 
   return {
     login,
+    accountCreatedAt: user.createdAt,
     name: user.name,
     followers: user.followers.totalCount,
     publicSourceRepos: sourceRepos.length,
@@ -368,6 +385,7 @@ export async function fetchProfile(
     topRepositories,
     popularPullRequest,
     repositories: portfolio,
+    documents,
     trailingCommits,
   };
 }

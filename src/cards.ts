@@ -1,6 +1,6 @@
 /** @fileoverview Dispatch a card name to its renderer and place the result in an SVG document. */
 
-import { DEFAULT_LANGUAGE_LIMIT, DEFAULT_LEGEND } from './config.js';
+import { DEFAULT_PHASE_GRANULARITY, DEFAULT_LANGUAGE_LIMIT, DEFAULT_LEGEND } from './config.js';
 import type { ProfileData, Streaks } from './model.js';
 import type { Theme } from './theme.js';
 import { renderCadence } from './cards/cadence.js';
@@ -14,6 +14,8 @@ import { renderOverview } from './cards/overview.js';
 import { renderPortfolio } from './cards/portfolio.js';
 import { renderRepositories } from './cards/repositories.js';
 import { renderRhythm } from './cards/rhythm.js';
+import { renderPhases } from './cards/phases.js';
+import { MAX_ACTIVE_MONTHS, type PhaseGranularity } from './compute/timeline.js';
 
 /** How a card labels the magnitude ramp it draws. */
 export type LegendStyle = 'ramp' | 'scale';
@@ -25,11 +27,26 @@ export type CardLayout = 'split' | 'combined';
 export interface CardOptions {
   /** Languages the languages card lists before the rest fold into "Other". */
   readonly languageLimit: number;
+  /** How eagerly the phases card's segmentation splits the monthly evidence stream into phases. */
+  readonly phaseGranularity: PhaseGranularity;
+  /** Whether the phases card includes the LSA latent channels discovered from the corpus. */
+  readonly phaseLatent: boolean;
+  /** Whether the phases card splits domains into their shade-stepped subcategories. */
+  readonly phaseSubcategories: boolean;
+  /** Months a repository's evidence echoes after creation in the phases card. */
+  readonly phaseActiveMonths: number;
   /** "ramp" keeps Less…More; "scale" names the value band each step covers. */
   readonly legend: LegendStyle;
 }
 
-export const DEFAULT_CARD_OPTIONS: CardOptions = { languageLimit: DEFAULT_LANGUAGE_LIMIT, legend: DEFAULT_LEGEND };
+export const DEFAULT_CARD_OPTIONS: CardOptions = {
+  languageLimit: DEFAULT_LANGUAGE_LIMIT,
+  phaseGranularity: DEFAULT_PHASE_GRANULARITY,
+  phaseLatent: true,
+  phaseSubcategories: true,
+  phaseActiveMonths: MAX_ACTIVE_MONTHS,
+  legend: DEFAULT_LEGEND,
+};
 
 /** Build one card by id, before it is placed in a document. */
 function buildCard(card: string, data: ProfileData, streaks: Streaks, theme: Theme, options: CardOptions): Card {
@@ -54,6 +71,12 @@ function buildCard(card: string, data: ProfileData, streaks: Streaks, theme: The
       return renderPortfolio(data, theme);
     case 'languages':
       return renderLanguages(data, theme, options.languageLimit);
+    case 'phases':
+      return renderPhases(data, theme, options.phaseGranularity, {
+        latent: options.phaseLatent,
+        subcategories: options.phaseSubcategories,
+        activeMonths: options.phaseActiveMonths,
+      });
     default:
       throw new Error(`Unknown card: ${card}`);
   }

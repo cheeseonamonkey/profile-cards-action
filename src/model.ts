@@ -69,6 +69,29 @@ export interface PortfolioRepo {
   readonly license: string | null;
 }
 
+/**
+ * One owned public source repository as a text document: the raw material
+ * for the phases card. Everything here is a field the profile query
+ * already walks past — description and repository topics are human-written
+ * semantics, the name is author-chosen shorthand, and the language names
+ * are the tooling signal. No README or file content is ever fetched.
+ */
+export interface RepoDocument {
+  readonly nameWithOwner: string;
+  /** Short name, without the owner prefix. */
+  readonly name: string;
+  /** ISO datetime the repository was created — its position on the lifetime axis. */
+  readonly createdAt: string;
+  /** ISO datetime of the last push by any author; null for an empty repository. Bounds the active span. */
+  readonly pushedAt: string | null;
+  /** Repository description as written by its author; null when unset. */
+  readonly description: string | null;
+  /** GitHub topics attached to the repository, as written (lowercase, hyphenated). */
+  readonly topics: readonly string[];
+  /** Language names detected in the repository, largest first. */
+  readonly languages: readonly string[];
+}
+
 /** One repository and the user's trailing-year commit contributions to it. */
 export interface RepoCommits {
   readonly nameWithOwner: string;
@@ -115,6 +138,8 @@ export interface CommitSample {
 
 export interface ProfileData {
   readonly login: string;
+  /** ISO datetime the account was created — the start of the profile's lifetime. */
+  readonly accountCreatedAt: string;
   readonly name: string | null;
   readonly followers: number;
   /** Public, non-fork, non-archived repositories owned by the user. */
@@ -158,6 +183,8 @@ export interface ProfileData {
   readonly topRepositories: readonly RepoCommits[];
   /** Owned public source repositories, most commits first. */
   readonly repositories: readonly PortfolioRepo[];
+  /** Owned public source repositories as text documents, creation order. */
+  readonly documents: readonly RepoDocument[];
   /**
    * The trailing year's most-discussed pull request, wherever it landed.
    *

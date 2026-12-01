@@ -5,10 +5,12 @@ import type { CardLayout, LegendStyle } from './cards.js';
 import {
   DEFAULT_COMMIT_SWEEP_LIMIT,
   DEFAULT_LANGUAGE_LIMIT,
+  DEFAULT_PHASE_GRANULARITY,
   DEFAULT_LAYOUT,
   DEFAULT_LEGEND,
   DEFAULT_PALETTE,
 } from './config.js';
+import { MAX_ACTIVE_MONTHS, type PhaseGranularity } from './compute/timeline.js';
 import { PALETTE_IDS, type PaletteId } from './theme.js';
 
 /** Theme identifier accepted by the `themes` input. */
@@ -32,6 +34,11 @@ export interface ActionInputs {
   readonly monoFont: string;
   /** Languages the languages card lists before the rest fold into "Other" (>= 1). */
   readonly languageLimit: number;
+  /** How eagerly the phases card's segmentation splits the monthly evidence stream into phases. */
+  readonly phaseGranularity: PhaseGranularity;
+  readonly phaseLatent: boolean;
+  readonly phaseSubcategories: boolean;
+  readonly phaseActiveMonths: number;
   /** Repositories the commit sweep visits, most recently pushed first; 0 = no cap. */
   readonly commitSweepLimit: number;
   /** How the magnitude ramp is labelled on the cards that draw one. */
@@ -62,6 +69,7 @@ export const KNOWN_CARDS: readonly string[] = [
   'repositories',
   'portfolio',
   'languages',
+  'phases',
 ];
 
 const THEME_IDS: readonly ThemeId[] = ['light', 'dark'];
@@ -139,6 +147,19 @@ function parseLanguageLimit(raw: string): number {
   return value;
 }
 
+const PHASE_GRANULARITIES: readonly PhaseGranularity[] = ['coarse', 'balanced', 'fine'];
+
+/** Parse `phase-granularity`: one of the known presets, or the default when empty. */
+function parsePhaseGranularity(raw: string): PhaseGranularity {
+  const value = raw.trim().toLowerCase();
+  if (value === '') return DEFAULT_PHASE_GRANULARITY;
+  const found = PHASE_GRANULARITIES.find((g) => g === value);
+  if (found === undefined) {
+    throw new Error(`Unknown phase-granularity "${value}". Valid: ${PHASE_GRANULARITIES.join(', ')}.`);
+  }
+  return found;
+}
+
 /** Parse `commit-sweep-limit`: a non-negative integer, or the default when empty. */
 function parseCommitSweepLimit(raw: string): number {
   const trimmed = raw.trim();
@@ -184,13 +205,23 @@ function resolveUsername(raw: string): string {
   return username;
 }
 
-/** Read `commit`, tolerating an empty value by falling back to the default. */
-function readCommit(): boolean {
+/** Read a boolean input, tolerating an empty value by falling back to the default. */
+function readBoolean(name: string, fallback: boolean): boolean {
   // getBooleanInput throws on an empty (non-YAML-boolean) value, so gate it.
-  if (core.getInput('commit').trim() === '') {
-    return true;
+  if (core.getInput(name).trim() === '') {
+    return fallback;
   }
-  return core.getBooleanInput('commit');
+  return core.getBooleanInput(name);
+}
+
+/** Parse `phase-active-months`: how long a repository's evidence echoes. */
+function parsePhaseActiveMonths(raw: string): number {
+  if (raw.trim() === '') return MAX_ACTIVE_MONTHS;
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value < 1) {
+    throw new Error(`Invalid phase-months "${raw}": expected a positive integer.`);
+  }
+  return value;
 }
 
 /** Read every action input and return the validated configuration. */
@@ -205,13 +236,17 @@ export function readInputs(): ActionInputs {
   const font = core.getInput('font').trim() || DEFAULT_FONT;
   const monoFont = core.getInput('mono-font').trim() || DEFAULT_MONO_FONT;
   const languageLimit = parseLanguageLimit(core.getInput('language-limit'));
+  const phaseGranularity = parsePhaseGranularity(core.getInput('phase-granularity'));
+  const phaseLatent = readBoolean('phase-latent', true);
+  const phaseSubcategories = readBoolean('phase-subcats', true);
+  const phaseActiveMonths = parsePhaseActiveMonths(core.getInput('phase-months'));
   const commitSweepLimit = parseCommitSweepLimit(core.getInput('commit-sweep-limit'));
   const legend = parseLegend(core.getInput('legend'));
   const badges = core
     .getMultilineInput('badges')
     .map((name) => name.trim())
     .filter((name) => name.length > 0);
-  const commit = readCommit();
+  const commit = readBoolean('commit', true);
   const commitMessage = core.getInput('commit-message').trim() || DEFAULT_COMMIT_MESSAGE;
 
   return {
@@ -225,6 +260,10 @@ export function readInputs(): ActionInputs {
     font,
     monoFont,
     languageLimit,
+    phaseGranularity,
+    phaseLatent,
+    phaseSubcategories,
+    phaseActiveMonths,
     commitSweepLimit,
     legend,
     badges,

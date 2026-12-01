@@ -17,7 +17,7 @@ inputs:
       Cards to render (comma/space/newline separated). With `layout: combined`,
       this order is the order the cards stack in.
     required: false
-    default: 'overview,momentum,contributions,lifetime,composition,rhythm,cadence,repositories,portfolio,languages'
+    default: 'overview,momentum,contributions,lifetime,composition,rhythm,cadence,repositories,portfolio,languages,phases'
   layout:
     description: >-
       "split" writes one SVG per card and theme (<card>.<theme>.svg).
@@ -59,6 +59,33 @@ inputs:
       (0, 1-7, 8-19, …). Affects contributions, lifetime, and cadence.
     required: false
     default: 'ramp'
+  phase-granularity:
+    description: >-
+      How eagerly the phases card's change-point segmentation splits the
+      monthly evidence stream into phases: "coarse" makes fewer, longer
+      phases, "balanced" is the default, and "fine" makes more, shorter
+      phases by lowering the gain a split must clear.
+    required: false
+    default: 'balanced'
+  phase-latent:
+    description: >-
+      Whether the phases card includes the latent channels its LSA/SVD
+      pass discovers from the corpus itself, alongside the curated
+      taxonomy domains.
+    required: false
+    default: 'true'
+  phase-subcats:
+    description: >-
+      Whether the phases card splits domains into subcategories, drawn
+      as slight shade steps of the domain's hue.
+    required: false
+    default: 'true'
+  phase-months:
+    description: >-
+      Months a repository's evidence echoes after its creation in the
+      phases card, before the trail goes quiet.
+    required: false
+    default: '6'
   commit-sweep-limit:
     description: >-
       Repositories the cadence card's commit sweep visits, most recently pushed first.
