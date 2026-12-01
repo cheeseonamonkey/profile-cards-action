@@ -67,6 +67,26 @@ inputs:
       dropping "cadence" from `cards` skips the sweep entirely.
     required: false
     default: '0'
+  include-forks:
+    description: 'Count forked repositories as part of the profile in the source-derived views (languages, portfolio, the commit sweep).'
+    required: false
+    default: 'false'
+  include-archived:
+    description: 'Count archived repositories as part of the profile in the source-derived views (languages, portfolio, the commit sweep). Archived work is finished work; the default keeps the long-standing maintained-only population.'
+    required: false
+    default: 'false'
+  exclude-repos:
+    description: 'Comma-separated repository names (with or without the owner prefix) to leave out of the source-derived views regardless of the other population settings.'
+    required: false
+    default: ''
+  collaborations:
+    description: 'Also count repositories the user collaborates on, not only repositories they own.'
+    required: false
+    default: 'false'
+  window-days:
+    description: 'Days in the trailing time frame: the momentum card rolling window and how far back the cadence card commit sweep reads.'
+    required: false
+    default: '365'
   badges:
     description: 'Newline-separated brand names to render as badge pills (icon via simple-icons when available, else text-only). Written to <output-dir>/badges/.'
     required: false

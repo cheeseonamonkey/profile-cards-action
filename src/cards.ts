@@ -14,6 +14,7 @@ import { renderOverview } from './cards/overview.js';
 import { renderPortfolio } from './cards/portfolio.js';
 import { renderRepositories } from './cards/repositories.js';
 import { renderRhythm } from './cards/rhythm.js';
+import { WINDOW_DAYS } from './compute/momentum.js';
 
 /** How a card labels the magnitude ramp it draws. */
 export type LegendStyle = 'ramp' | 'scale';
@@ -27,9 +28,15 @@ export interface CardOptions {
   readonly languageLimit: number;
   /** "ramp" keeps Less…More; "scale" names the value band each step covers. */
   readonly legend: LegendStyle;
+  /** Days in the momentum card's rolling window. */
+  readonly momentumWindowDays: number;
 }
 
-export const DEFAULT_CARD_OPTIONS: CardOptions = { languageLimit: DEFAULT_LANGUAGE_LIMIT, legend: DEFAULT_LEGEND };
+export const DEFAULT_CARD_OPTIONS: CardOptions = {
+  languageLimit: DEFAULT_LANGUAGE_LIMIT,
+  legend: DEFAULT_LEGEND,
+  momentumWindowDays: WINDOW_DAYS,
+};
 
 /** Build one card by id, before it is placed in a document. */
 function buildCard(card: string, data: ProfileData, streaks: Streaks, theme: Theme, options: CardOptions): Card {
@@ -41,7 +48,7 @@ function buildCard(card: string, data: ProfileData, streaks: Streaks, theme: The
     case 'contributions':
       return renderContributions(data, streaks, theme, options.legend);
     case 'momentum':
-      return renderMomentum(data, theme);
+      return renderMomentum(data, theme, options.momentumWindowDays);
     case 'composition':
       return renderComposition(data, theme);
     case 'rhythm':

@@ -60105,10 +60105,6 @@ function renderLifetime(data, theme, legendStyle = DEFAULT_LEGEND) {
 		extraCss: `.wk{opacity:0;animation:fade .5s ease forwards}`
 	}, ...columns, el("g", { class: "fade" }, ...monthTicks, ...yearLabels, ...yearTotals, legend));
 }
-// src/compute/momentum.ts
-/** Rolling twelve-month contribution totals over an account's whole history. */
-/** Days in the rolling window. A fixed 365 keeps every sample comparable. */
-const WINDOW_DAYS = 365;
 /** Days between samples. Weekly is dense enough to draw and cheap enough to keep. */
 const SAMPLE_STEP = 7;
 const DAY_MS$2 = 864e5;
@@ -60119,15 +60115,15 @@ function dateStr(ms) {
 * Roll a daily contribution series into weekly trailing-year totals.
 *
 * A cumulative total only ever rises, so it flatters every history equally: a
-* dead year still slopes upward. A trailing-365-day sum is the same data drawn
+* dead year still slopes upward. A trailing-window sum is the same data drawn
 * so that it can fall, which is the only way this deck can say output is
 * declining.
 *
-* The first window ends 365 days after the first contribution. Sampling before
+* The first window ends `windowDays` after the first contribution. Sampling before
 * that would divide by a partial window and manufacture a rise out of the
 * account simply existing for longer.
 */
-function computeMomentum(days, years = []) {
+function computeMomentum(days, years = [], windowDays = 365) {
 	const first = days[0]?.date;
 	const last = days.at(-1)?.date;
 	const lifetimeTotal = days.reduce((sum, day) => sum + day.count, 0);
@@ -60145,8 +60141,8 @@ function computeMomentum(days, years = []) {
 	const counts = range(span).map((offset) => byDate.get(dateStr(startMs + offset * DAY_MS$2)) ?? 0);
 	const prefix = [0];
 	for (const count of counts) prefix.push((prefix.at(-1) ?? 0) + count);
-	const windowEndingAt = (index) => (prefix[index + 1] ?? 0) - (prefix[Math.max(0, index + 1 - WINDOW_DAYS)] ?? 0);
-	const oldest = 364;
+	const windowEndingAt = (index) => (prefix[index + 1] ?? 0) - (prefix[Math.max(0, index + 1 - windowDays)] ?? 0);
+	const oldest = windowDays - 1;
 	const points = span <= oldest ? [] : range(Math.floor((span - 1 - oldest) / SAMPLE_STEP) + 1).map((step) => {
 		const index = span - 1 - step * SAMPLE_STEP;
 		return {
@@ -60240,8 +60236,8 @@ const Y_HEADROOM = 1.12;
 const MIN_TICK_GAP = 34;
 /** Height of the "not enough history yet" stub, matching the languages card. */
 const STUB_HEIGHT$1 = 96;
-function renderMomentum(data, theme) {
-	const momentum = computeMomentum(data.lifetimeDays, data.years);
+function renderMomentum(data, theme, windowDays = 365) {
+	const momentum = computeMomentum(data.lifetimeDays, data.years, windowDays);
 	const { points, peak, current, since } = momentum;
 	if (points.length < 2 || peak === void 0 || current === void 0 || since === void 0) return cardFrame({
 		theme,
@@ -61233,7 +61229,8 @@ function renderRhythm(data, theme) {
 /** @fileoverview Dispatch a card name to its renderer and place the result in an SVG document. */
 const DEFAULT_CARD_OPTIONS = {
 	languageLimit: 8,
-	legend: DEFAULT_LEGEND
+	legend: DEFAULT_LEGEND,
+	momentumWindowDays: 365
 };
 /** Build one card by id, before it is placed in a document. */
 function buildCard(card, data, streaks, theme, options) {
@@ -61241,7 +61238,7 @@ function buildCard(card, data, streaks, theme, options) {
 		case "overview": return renderOverview(data, theme);
 		case "lifetime": return renderLifetime(data, theme, options.legend);
 		case "contributions": return renderContributions(data, streaks, theme, options.legend);
-		case "momentum": return renderMomentum(data, theme);
+		case "momentum": return renderMomentum(data, theme, options.momentumWindowDays);
 		case "composition": return renderComposition(data, theme);
 		case "rhythm": return renderRhythm(data, theme);
 		case "cadence": return renderCadence(data, theme, options.legend);
@@ -61577,7 +61574,7 @@ async function attemptRequest(token, query, variables, options, attempt) {
 * PAT runs are for inspection only.
 */
 const PROFILE_QUERY = `
-query Profile($login: String!, $cursor: String) {
+query Profile($login: String!, $cursor: String, $affiliations: [RepositoryAffiliation!]) {
   user(login: $login) {
     id
     name
@@ -61590,7 +61587,7 @@ query Profile($login: String!, $cursor: String) {
     ) { totalCount }
     contributionsCollection { contributionYears }
     repositories(
-      ownerAffiliations: OWNER
+      ownerAffiliations: $affiliations
       privacy: PUBLIC
       first: 100
       after: $cursor
@@ -61745,8 +61742,8 @@ function flattenCalendar(calendar) {
 * tracked separately rather than dropped — dropping it would make every
 * percentage a share of the wrong total.
 */
-function aggregateLanguages(repos) {
-	const sources = repos.filter((repo) => !repo.isFork && !repo.isArchived);
+function aggregateLanguages(repos, population) {
+	const sources = repos.filter((repo) => inPopulation(repo, population));
 	const totals = /* @__PURE__ */ new Map();
 	for (const repo of sources) for (const edge of repo.languages?.edges ?? []) {
 		const entry = totals.get(edge.node.name);
@@ -61775,15 +61772,20 @@ function aggregateLanguages(repos) {
 		tailBytes
 	};
 }
+/** Repository affiliations the profile query counts: owned only, or collaborations too. */
+function affiliationsFor(includeCollaborations) {
+	return includeCollaborations ? ["OWNER", "COLLABORATOR"] : ["OWNER"];
+}
 /** Page through the profile query, one user snapshot per repository page. */
-async function fetchProfilePages(token, login, cursor) {
+async function fetchProfilePages(token, login, cursor, affiliations) {
 	const user = (await graphql(token, PROFILE_QUERY, {
 		login,
-		cursor
+		cursor,
+		affiliations
 	})).user;
 	if (!user) throw new Error(`user not found: ${login}`);
 	const { pageInfo } = user.repositories;
-	return [user, ...pageInfo.hasNextPage ? await fetchProfilePages(token, login, pageInfo.endCursor) : []];
+	return [user, ...pageInfo.hasNextPage ? await fetchProfilePages(token, login, pageInfo.endCursor, affiliations) : []];
 }
 /**
 * Page through commits the user authored on one repository's default branch
@@ -61845,12 +61847,25 @@ function mergeDailySeries(seriesPerYear) {
 	}
 	return [...byDate.values()].toSorted((a, b) => a.date.localeCompare(b.date));
 }
+/** The population the action has always used: originals, still maintained, nothing excluded. */
+const DEFAULT_POPULATION = {
+	includeForks: false,
+	includeArchived: false,
+	exclude: []
+};
+/** The one population rule, shared by every source-derived view instead of restated per view. */
+function inPopulation(repo, population) {
+	return (population.includeForks || !repo.isFork) && (population.includeArchived || !repo.isArchived) && !population.exclude.includes(repo.nameWithOwner) && !population.exclude.includes(repo.name);
+}
 const DEFAULT_FETCH_OPTIONS = {
 	sweepCommits: true,
-	sweepLimit: 0
+	sweepLimit: 0,
+	population: DEFAULT_POPULATION,
+	includeCollaborations: false,
+	sweepWindowDays: 365
 };
 async function fetchProfile(token, login, options = DEFAULT_FETCH_OPTIONS) {
-	const profilePages = await fetchProfilePages(token, login, null);
+	const profilePages = await fetchProfilePages(token, login, null, affiliationsFor(options.includeCollaborations));
 	const user = profilePages[0];
 	if (user === void 0) throw new Error(`user not found: ${login}`);
 	const repoNodes = profilePages.flatMap((pageUser) => pageUser.repositories.nodes);
@@ -61909,8 +61924,8 @@ async function fetchProfile(token, login, options = DEFAULT_FETCH_OPTIONS) {
 	const today = trailing.days.at(-1)?.date;
 	if (today === void 0) throw new Error("trailing calendar is empty");
 	const lifetimeDays = mergeDailySeries(dailySeries).filter((day) => day.date <= today);
-	const sourceRepos = repoNodes.filter((repo) => !repo.isFork && !repo.isArchived);
-	const languages = aggregateLanguages(repoNodes);
+	const sourceRepos = repoNodes.filter((repo) => inPopulation(repo, options.population));
+	const languages = aggregateLanguages(repoNodes, options.population);
 	const portfolio = sourceRepos.map((repo) => ({
 		nameWithOwner: repo.nameWithOwner,
 		createdAt: repo.createdAt,
@@ -61921,7 +61936,7 @@ async function fetchProfile(token, login, options = DEFAULT_FETCH_OPTIONS) {
 		diskUsageKb: repo.diskUsage ?? 0,
 		license: repo.licenseInfo?.spdxId ?? null
 	})).toSorted((a, b) => b.commits - a.commits || a.nameWithOwner.localeCompare(b.nameWithOwner));
-	const since = (/* @__PURE__ */ new Date(Date.now() - 31536e6)).toISOString();
+	const since = (/* @__PURE__ */ new Date(Date.now() - options.sweepWindowDays * 864e5)).toISOString();
 	const sweepCandidates = sourceRepos.filter((repo) => repo.pushedAt !== null && repo.pushedAt >= since).toSorted((a, b) => (b.pushedAt ?? "").localeCompare(a.pushedAt ?? ""));
 	const swept = !options.sweepCommits ? [] : options.sweepLimit > 0 ? sweepCandidates.slice(0, options.sweepLimit) : sweepCandidates;
 	const commits = (await Promise.all(swept.map((repo) => fetchRepoCommits(token, login, repo.name, user.id, since)))).flat();
@@ -62157,6 +62172,13 @@ function parseLanguageLimit(raw) {
 	if (!Number.isInteger(value) || value < 1) throw new Error(`Invalid language-limit "${trimmed}". Expected a positive integer.`);
 	return value;
 }
+/** Parse the `window-days` input (the trailing time frame); empty means a year. */
+function parseWindowDays(name, raw) {
+	if (raw.trim() === "") return 365;
+	const value = Number(raw);
+	if (!Number.isInteger(value) || value < 1) throw new Error(`Invalid ${name} "${raw}": expected a positive integer number of days.`);
+	return value;
+}
 /** Parse `commit-sweep-limit`: a non-negative integer, or the default when empty. */
 function parseCommitSweepLimit(raw) {
 	const trimmed = raw.trim();
@@ -62188,28 +62210,50 @@ function resolveUsername(raw) {
 	if (username === "") throw new Error("No username provided and GITHUB_REPOSITORY_OWNER is unset; set the \"username\" input.");
 	return username;
 }
-/** Read `commit`, tolerating an empty value by falling back to the default. */
-function readCommit() {
-	if (getInput("commit").trim() === "") return true;
-	return getBooleanInput("commit");
+/** Read a boolean input, tolerating an empty value by falling back to the default. */
+function readBoolean(name, fallback) {
+	if (getInput(name).trim() === "") return fallback;
+	return getBooleanInput(name);
 }
 /** Read every action input and return the validated configuration. */
 function readInputs() {
+	const token = getInput("github-token", { required: true });
+	const username = resolveUsername(getInput("username"));
+	const cards = parseCards(getInput("cards"));
+	const layout = parseLayout(getInput("layout"));
+	const outputDir = getInput("output-dir").trim() || DEFAULT_OUTPUT_DIR;
+	const themeIds = parseThemes(getInput("themes"));
+	const palette = parsePalette(getInput("palette"));
+	const font = getInput("font").trim() || DEFAULT_FONT;
+	const monoFont = getInput("mono-font").trim() || DEFAULT_MONO_FONT;
+	const languageLimit = parseLanguageLimit(getInput("language-limit"));
+	const commitSweepLimit = parseCommitSweepLimit(getInput("commit-sweep-limit"));
+	const legend = parseLegend(getInput("legend"));
+	const badges = getMultilineInput("badges").map((name) => name.trim()).filter((name) => name.length > 0);
+	const includeForks = readBoolean("include-forks", false);
+	const includeArchived = readBoolean("include-archived", false);
+	const includeCollaborations = readBoolean("collaborations", false);
+	const windowDays = parseWindowDays("window-days", getInput("window-days"));
 	return {
-		token: getInput("github-token", { required: true }),
-		username: resolveUsername(getInput("username")),
-		cards: parseCards(getInput("cards")),
-		layout: parseLayout(getInput("layout")),
-		outputDir: getInput("output-dir").trim() || DEFAULT_OUTPUT_DIR,
-		themeIds: parseThemes(getInput("themes")),
-		palette: parsePalette(getInput("palette")),
-		font: getInput("font").trim() || DEFAULT_FONT,
-		monoFont: getInput("mono-font").trim() || DEFAULT_MONO_FONT,
-		languageLimit: parseLanguageLimit(getInput("language-limit")),
-		commitSweepLimit: parseCommitSweepLimit(getInput("commit-sweep-limit")),
-		legend: parseLegend(getInput("legend")),
-		badges: getMultilineInput("badges").map((name) => name.trim()).filter((name) => name.length > 0),
-		commit: readCommit(),
+		token,
+		username,
+		cards,
+		layout,
+		outputDir,
+		themeIds,
+		palette,
+		font,
+		monoFont,
+		languageLimit,
+		commitSweepLimit,
+		includeForks,
+		includeArchived,
+		excludeRepos: getInput("exclude-repos").split(",").map((name) => name.trim()).filter((name) => name.length > 0),
+		includeCollaborations,
+		windowDays,
+		legend,
+		badges,
+		commit: readBoolean("commit", true),
 		commitMessage: getInput("commit-message").trim() || DEFAULT_COMMIT_MESSAGE
 	};
 }
@@ -62238,7 +62282,14 @@ async function run() {
 	const data = {
 		...await fetchProfile(inputs.token, inputs.username, {
 			sweepCommits: inputs.cards.includes("cadence"),
-			sweepLimit: inputs.commitSweepLimit
+			sweepLimit: inputs.commitSweepLimit,
+			includeCollaborations: inputs.includeCollaborations,
+			sweepWindowDays: inputs.windowDays,
+			population: {
+				includeForks: inputs.includeForks,
+				includeArchived: inputs.includeArchived,
+				exclude: inputs.excludeRepos
+			}
 		}),
 		generatedAt: (/* @__PURE__ */ new Date()).toISOString()
 	};
@@ -62247,7 +62298,8 @@ async function run() {
 	const themes = inputs.themeIds.map((id) => themeFor(id, inputs.palette));
 	const options = {
 		languageLimit: inputs.languageLimit,
-		legend: inputs.legend
+		legend: inputs.legend,
+		momentumWindowDays: inputs.windowDays
 	};
 	const files = /* @__PURE__ */ new Map();
 	for (const theme of themes) if (inputs.layout === "combined") files.set(`${COMBINED_FILE_STEM}.${theme.id}.svg`, renderCombined(inputs.cards, data, streaks, theme, fontFaceCss, options));

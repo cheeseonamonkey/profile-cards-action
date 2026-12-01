@@ -38,13 +38,24 @@ async function run(): Promise<void> {
   const fetched = await fetchProfile(inputs.token, inputs.username, {
     sweepCommits: inputs.cards.includes('cadence'),
     sweepLimit: inputs.commitSweepLimit,
+    includeCollaborations: inputs.includeCollaborations,
+    sweepWindowDays: inputs.windowDays,
+    population: {
+      includeForks: inputs.includeForks,
+      includeArchived: inputs.includeArchived,
+      exclude: inputs.excludeRepos,
+    },
   });
   const data: ProfileData = { ...fetched, generatedAt: new Date().toISOString() };
   const streaks = computeStreaks(data.lifetimeDays);
   const fontFaceCss = await resolveFonts(inputs.font, inputs.monoFont);
   const themes = inputs.themeIds.map((id) => themeFor(id, inputs.palette));
 
-  const options = { languageLimit: inputs.languageLimit, legend: inputs.legend };
+  const options = {
+    languageLimit: inputs.languageLimit,
+    legend: inputs.legend,
+    momentumWindowDays: inputs.windowDays,
+  };
 
   // Relative path -> SVG. Cards first, then badges under `badges/`.
   const files = new Map<string, string>();

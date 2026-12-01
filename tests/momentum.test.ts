@@ -23,6 +23,16 @@ describe('computeMomentum', () => {
     expect(result.current).toBeUndefined();
   });
 
+  it('honours a custom window: sums exactly the window ending at each sample', () => {
+    const result = computeMomentum(
+      series('2025-01-01', 30, () => 2),
+      [],
+      7
+    );
+    expect(result.current?.total).toBe(14);
+    expect(result.points.every((point) => point.total === 14)).toBe(true);
+  });
+
   it('sums exactly the 365 days ending at each sample', () => {
     const result = computeMomentum(series('2024-01-01', 400, () => 2));
     expect(result.current?.total).toBe(730);

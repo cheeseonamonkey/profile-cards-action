@@ -27,7 +27,7 @@ import { range } from '../iter.js';
  * PAT runs are for inspection only.
  */
 export const PROFILE_QUERY = `
-query Profile($login: String!, $cursor: String) {
+query Profile($login: String!, $cursor: String, $affiliations: [RepositoryAffiliation!]) {
   user(login: $login) {
     id
     name
@@ -40,7 +40,7 @@ query Profile($login: String!, $cursor: String) {
     ) { totalCount }
     contributionsCollection { contributionYears }
     repositories(
-      ownerAffiliations: OWNER
+      ownerAffiliations: $affiliations
       privacy: PUBLIC
       first: 100
       after: $cursor

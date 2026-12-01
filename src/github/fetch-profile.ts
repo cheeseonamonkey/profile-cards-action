@@ -56,8 +56,11 @@ type RepoNode = NonNullable<ProfileQueryData['user']>['repositories']['nodes'][n
  * tracked separately rather than dropped — dropping it would make every
  * percentage a share of the wrong total.
  */
-function aggregateLanguages(repos: readonly RepoNode[]): { slices: LanguageSlice[]; tailBytes: number } {
-  const sources = repos.filter((repo) => !repo.isFork && !repo.isArchived);
+function aggregateLanguages(
+  repos: readonly RepoNode[],
+  population: RepoPopulation
+): { slices: LanguageSlice[]; tailBytes: number } {
+  const sources = repos.filter((repo) => inPopulation(repo, population));
   const totals = new Map<string, { color: string | null; bytes: number; repos: number }>();
   for (const repo of sources) {
     for (const edge of repo.languages?.edges ?? []) {
@@ -84,17 +87,23 @@ function aggregateLanguages(repos: readonly RepoNode[]): { slices: LanguageSlice
   return { slices, tailBytes };
 }
 
+/** Repository affiliations the profile query counts: owned only, or collaborations too. */
+export function affiliationsFor(includeCollaborations: boolean): readonly string[] {
+  return includeCollaborations ? ['OWNER', 'COLLABORATOR'] : ['OWNER'];
+}
+
 /** Page through the profile query, one user snapshot per repository page. */
 async function fetchProfilePages(
   token: string,
   login: string,
-  cursor: string | null
+  cursor: string | null,
+  affiliations: readonly string[]
 ): Promise<readonly NonNullable<ProfileQueryData['user']>[]> {
-  const page: ProfileQueryData = await graphql<ProfileQueryData>(token, PROFILE_QUERY, { login, cursor });
+  const page: ProfileQueryData = await graphql<ProfileQueryData>(token, PROFILE_QUERY, { login, cursor, affiliations });
   const user = page.user;
   if (!user) throw new Error(`user not found: ${login}`);
   const { pageInfo } = user.repositories;
-  const rest = pageInfo.hasNextPage ? await fetchProfilePages(token, login, pageInfo.endCursor) : [];
+  const rest = pageInfo.hasNextPage ? await fetchProfilePages(token, login, pageInfo.endCursor, affiliations) : [];
   return [user, ...rest];
 }
 
@@ -195,11 +204,52 @@ export interface FetchOptions {
   readonly sweepCommits: boolean;
   /** Repositories the sweep visits, most recently pushed first; 0 = no cap. */
   readonly sweepLimit: number;
+  /** Which owned repositories count as the profile's own work. */
+  readonly population: RepoPopulation;
+  /** Also count repositories the user collaborates on, not only ones they own. */
+  readonly includeCollaborations: boolean;
+  /** Days the commit sweep looks back; also the momentum window's fetch-side twin. */
+  readonly sweepWindowDays: number;
+}
+
+/**
+ * Which owned repositories count as the profile's own work — the
+ * population every source-derived view (languages, portfolio, the
+ * commit sweep)
+ * is computed over. The defaults are the long-standing rule, so an
+ * existing setup renders byte-identical output until it opts in.
+ */
+export interface RepoPopulation {
+  /** Count forks as the profile's own work. */
+  readonly includeForks: boolean;
+  /** Count archived repositories — finished work is still work. */
+  readonly includeArchived: boolean;
+  /** Repository names (with or without the owner prefix) to leave out regardless. */
+  readonly exclude: readonly string[];
+}
+
+/** The population the action has always used: originals, still maintained, nothing excluded. */
+export const DEFAULT_POPULATION: RepoPopulation = { includeForks: false, includeArchived: false, exclude: [] };
+
+/** The one population rule, shared by every source-derived view instead of restated per view. */
+export function inPopulation(
+  repo: Pick<RepoNode, 'isFork' | 'isArchived' | 'name' | 'nameWithOwner'>,
+  population: RepoPopulation
+): boolean {
+  return (
+    (population.includeForks || !repo.isFork) &&
+    (population.includeArchived || !repo.isArchived) &&
+    !population.exclude.includes(repo.nameWithOwner) &&
+    !population.exclude.includes(repo.name)
+  );
 }
 
 export const DEFAULT_FETCH_OPTIONS: FetchOptions = {
   sweepCommits: true,
   sweepLimit: DEFAULT_COMMIT_SWEEP_LIMIT,
+  population: DEFAULT_POPULATION,
+  includeCollaborations: false,
+  sweepWindowDays: 365,
 };
 
 export async function fetchProfile(
@@ -209,7 +259,7 @@ export async function fetchProfile(
 ): Promise<Omit<ProfileData, 'generatedAt'>> {
   // Page through owned public repositories (1 point per page). Every page
   // repeats the user scalars; the first snapshot serves them.
-  const profilePages = await fetchProfilePages(token, login, null);
+  const profilePages = await fetchProfilePages(token, login, null, affiliationsFor(options.includeCollaborations));
   const user = profilePages[0];
   if (user === undefined) throw new Error(`user not found: ${login}`);
   const repoNodes: readonly RepoNode[] = profilePages.flatMap((pageUser) => pageUser.repositories.nodes);
@@ -311,8 +361,8 @@ export async function fetchProfile(
   if (today === undefined) throw new Error('trailing calendar is empty');
   const lifetimeDays = mergeDailySeries(dailySeries).filter((day) => day.date <= today);
 
-  const sourceRepos = repoNodes.filter((repo) => !repo.isFork && !repo.isArchived);
-  const languages = aggregateLanguages(repoNodes);
+  const sourceRepos = repoNodes.filter((repo) => inPopulation(repo, options.population));
+  const languages = aggregateLanguages(repoNodes, options.population);
 
   const portfolio: PortfolioRepo[] = sourceRepos
     .map((repo) => ({
@@ -331,7 +381,7 @@ export async function fetchProfile(
   // trailing 365 days — one paginated 1-point query per repository, fanned out
   // like the year queries. This powers the cadence card, and it is the only
   // part of a run whose cost grows with the number of repositories owned.
-  const since = new Date(Date.now() - 365 * 86_400_000).toISOString();
+  const since = new Date(Date.now() - options.sweepWindowDays * 86_400_000).toISOString();
   // `pushedAt` is an upper bound on every commit date in the repository, so a
   // repository last pushed before the window cannot hold a commit inside it:
   // dropping it removes a query without dropping a sample. Newest first, so a

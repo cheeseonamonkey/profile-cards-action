@@ -3,8 +3,8 @@
 import { range } from '../iter.js';
 import type { DayContribution, YearActivity } from '../model.js';
 
-/** Days in the rolling window. A fixed 365 keeps every sample comparable. */
-const WINDOW_DAYS = 365;
+/** Default days in the rolling window; a fixed default keeps every sample comparable. */
+export const WINDOW_DAYS = 365;
 
 /** Days between samples. Weekly is dense enough to draw and cheap enough to keep. */
 const SAMPLE_STEP = 7;
@@ -14,7 +14,7 @@ const DAY_MS = 86_400_000;
 export interface MomentumPoint {
   /** Last day of the window, ISO. */
   readonly date: string;
-  /** Contributions in the 365 days ending on `date`. */
+  /** Contributions in the window ending on `date`. */
   readonly total: number;
 }
 
@@ -41,15 +41,19 @@ function dateStr(ms: number): string {
  * Roll a daily contribution series into weekly trailing-year totals.
  *
  * A cumulative total only ever rises, so it flatters every history equally: a
- * dead year still slopes upward. A trailing-365-day sum is the same data drawn
+ * dead year still slopes upward. A trailing-window sum is the same data drawn
  * so that it can fall, which is the only way this deck can say output is
  * declining.
  *
- * The first window ends 365 days after the first contribution. Sampling before
+ * The first window ends `windowDays` after the first contribution. Sampling before
  * that would divide by a partial window and manufacture a rise out of the
  * account simply existing for longer.
  */
-export function computeMomentum(days: readonly DayContribution[], years: readonly YearActivity[] = []): MomentumData {
+export function computeMomentum(
+  days: readonly DayContribution[],
+  years: readonly YearActivity[] = [],
+  windowDays: number = WINDOW_DAYS
+): MomentumData {
   const first = days[0]?.date;
   const last = days.at(-1)?.date;
   const lifetimeTotal = days.reduce((sum, day) => sum + day.count, 0);
@@ -75,12 +79,12 @@ export function computeMomentum(days: readonly DayContribution[], years: readonl
   const prefix: number[] = [0];
   for (const count of counts) prefix.push((prefix.at(-1) ?? 0) + count);
   const windowEndingAt = (index: number): number =>
-    (prefix[index + 1] ?? 0) - (prefix[Math.max(0, index + 1 - WINDOW_DAYS)] ?? 0);
+    (prefix[index + 1] ?? 0) - (prefix[Math.max(0, index + 1 - windowDays)] ?? 0);
 
   // Walk backwards from the newest day so the last sample is always today, and
   // reverse: a forward walk would leave a ragged gap at the right edge, which
   // is the end a reader looks at first.
-  const oldest = WINDOW_DAYS - 1;
+  const oldest = windowDays - 1;
   const points: MomentumPoint[] =
     span <= oldest
       ? []

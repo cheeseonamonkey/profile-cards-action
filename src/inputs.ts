@@ -34,6 +34,15 @@ export interface ActionInputs {
   readonly languageLimit: number;
   /** Repositories the commit sweep visits, most recently pushed first; 0 = no cap. */
   readonly commitSweepLimit: number;
+  /** Count forks as the profile's own work in the source population. */
+  readonly includeForks: boolean;
+  /** Count archived repositories in the source population. */
+  readonly includeArchived: boolean;
+  /** Repository names to leave out of the source population regardless. */
+  readonly excludeRepos: readonly string[];
+  readonly includeCollaborations: boolean;
+  /** Days in the trailing time frame: the momentum window and the commit-sweep lookback. */
+  readonly windowDays: number;
   /** How the magnitude ramp is labelled on the cards that draw one. */
   readonly legend: LegendStyle;
   /** Badge brand names, trimmed and non-empty. */
@@ -139,6 +148,16 @@ function parseLanguageLimit(raw: string): number {
   return value;
 }
 
+/** Parse the `window-days` input (the trailing time frame); empty means a year. */
+function parseWindowDays(name: string, raw: string): number {
+  if (raw.trim() === '') return 365;
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value < 1) {
+    throw new Error(`Invalid ${name} "${raw}": expected a positive integer number of days.`);
+  }
+  return value;
+}
+
 /** Parse `commit-sweep-limit`: a non-negative integer, or the default when empty. */
 function parseCommitSweepLimit(raw: string): number {
   const trimmed = raw.trim();
@@ -184,13 +203,13 @@ function resolveUsername(raw: string): string {
   return username;
 }
 
-/** Read `commit`, tolerating an empty value by falling back to the default. */
-function readCommit(): boolean {
+/** Read a boolean input, tolerating an empty value by falling back to the default. */
+function readBoolean(name: string, fallback: boolean): boolean {
   // getBooleanInput throws on an empty (non-YAML-boolean) value, so gate it.
-  if (core.getInput('commit').trim() === '') {
-    return true;
+  if (core.getInput(name).trim() === '') {
+    return fallback;
   }
-  return core.getBooleanInput('commit');
+  return core.getBooleanInput(name);
 }
 
 /** Read every action input and return the validated configuration. */
@@ -211,7 +230,16 @@ export function readInputs(): ActionInputs {
     .getMultilineInput('badges')
     .map((name) => name.trim())
     .filter((name) => name.length > 0);
-  const commit = readCommit();
+  const includeForks = readBoolean('include-forks', false);
+  const includeArchived = readBoolean('include-archived', false);
+  const includeCollaborations = readBoolean('collaborations', false);
+  const windowDays = parseWindowDays('window-days', core.getInput('window-days'));
+  const excludeRepos = core
+    .getInput('exclude-repos')
+    .split(',')
+    .map((name) => name.trim())
+    .filter((name) => name.length > 0);
+  const commit = readBoolean('commit', true);
   const commitMessage = core.getInput('commit-message').trim() || DEFAULT_COMMIT_MESSAGE;
 
   return {
@@ -226,6 +254,11 @@ export function readInputs(): ActionInputs {
     monoFont,
     languageLimit,
     commitSweepLimit,
+    includeForks,
+    includeArchived,
+    excludeRepos,
+    includeCollaborations,
+    windowDays,
     legend,
     badges,
     commit,

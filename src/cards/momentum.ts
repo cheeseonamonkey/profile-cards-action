@@ -13,7 +13,7 @@
 
 import { TrendingUp } from 'lucide';
 import { CARD_PADDING, CARD_WIDTH } from '../config.js';
-import { computeMomentum, type MomentumPoint } from '../compute/momentum.js';
+import { computeMomentum, WINDOW_DAYS, type MomentumPoint } from '../compute/momentum.js';
 import { range } from '../iter.js';
 import type { ProfileData } from '../model.js';
 import { el, num, textNode } from '../svg/dsl.js';
@@ -41,8 +41,8 @@ const MIN_TICK_GAP = 34;
 /** Height of the "not enough history yet" stub, matching the languages card. */
 const STUB_HEIGHT = 96;
 
-export function renderMomentum(data: ProfileData, theme: Theme): Card {
-  const momentum = computeMomentum(data.lifetimeDays, data.years);
+export function renderMomentum(data: ProfileData, theme: Theme, windowDays: number = WINDOW_DAYS): Card {
+  const momentum = computeMomentum(data.lifetimeDays, data.years, windowDays);
   const { points, peak, current, since } = momentum;
 
   // Two points is a segment, not a trend. Below that the card would draw a

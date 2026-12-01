@@ -31,6 +31,11 @@ const VALID_INPUTS: Record<string, string> = {
   'mono-font': 'Roboto Mono',
   'language-limit': '8',
   'commit-sweep-limit': '0',
+  'include-forks': 'false',
+  'include-archived': 'false',
+  'exclude-repos': '',
+  collaborations: 'false',
+  'window-days': '365',
   legend: 'ramp',
   badges: '',
   commit: 'true',
@@ -66,6 +71,11 @@ describe('readInputs', () => {
       monoFont: 'Roboto Mono',
       languageLimit: 8,
       commitSweepLimit: 0,
+      includeForks: false,
+      includeCollaborations: false,
+      windowDays: 365,
+      includeArchived: false,
+      excludeRepos: [],
       legend: 'ramp',
       badges: [],
       commit: true,
@@ -212,5 +222,51 @@ describe('readInputs', () => {
   it('should default commit to true when the input is empty', () => {
     setInputs({ ...VALID_INPUTS, commit: '' });
     expect(readInputs().commit).toBe(true);
+  });
+});
+
+describe('repository population inputs', () => {
+  beforeEach(() => {
+    setInputs(VALID_INPUTS);
+  });
+
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('defaults to the long-standing population', () => {
+    const inputs = readInputs();
+    expect(inputs.includeForks).toBe(false);
+    expect(inputs.includeArchived).toBe(false);
+    expect(inputs.excludeRepos).toEqual([]);
+  });
+
+  it('parses the population inputs', () => {
+    setInputs({
+      ...VALID_INPUTS,
+      'include-forks': 'true',
+      'include-archived': 'true',
+      'exclude-repos': 'junk, octo/secret',
+    });
+    const inputs = readInputs();
+    expect(inputs.includeForks).toBe(true);
+    expect(inputs.includeArchived).toBe(true);
+    expect(inputs.excludeRepos).toEqual(['junk', 'octo/secret']);
+  });
+
+  it('parses the affiliation and time-window inputs', () => {
+    setInputs({
+      ...VALID_INPUTS,
+      collaborations: 'true',
+      'window-days': '90',
+    });
+    const inputs = readInputs();
+    expect(inputs.includeCollaborations).toBe(true);
+    expect(inputs.windowDays).toBe(90);
+  });
+
+  it('rejects a non-positive time window', () => {
+    setInputs({ ...VALID_INPUTS, 'window-days': '0' });
+    expect(() => readInputs()).toThrow('Invalid window-days');
   });
 });
