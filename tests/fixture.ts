@@ -1,7 +1,14 @@
 /** Deterministic synthetic profile data for tests and the preview app. */
 
 import { range } from '../src/iter.js';
-import type { CommitSample, DayContribution, PortfolioRepo, ProfileData, RepoCommits } from '../src/model.js';
+import type {
+  CommitSample,
+  DayContribution,
+  PortfolioRepo,
+  ProfileData,
+  RepoCommits,
+  RepoDocument,
+} from '../src/model.js';
 
 const MULBERRY_INCREMENT = 0x6d2b79f5;
 
@@ -239,10 +246,121 @@ function portfolioRepos(): PortfolioRepo[] {
   }));
 }
 
+/**
+ * Repository documents spanning recognisable phases — Android apps, a
+ * Spotify/music-API period, web apps, then ML/embeddings — so the topics
+ * and eras cards have real structure to find, in creation order.
+ */
+const doc = (
+  name: string,
+  createdAt: string,
+  description: string | null,
+  topics: readonly string[],
+  languages: readonly string[]
+): RepoDocument => ({
+  nameWithOwner: `seijikohara/${name}`,
+  name,
+  createdAt,
+  pushedAt: new Date(new Date(createdAt).setUTCMonth(new Date(createdAt).getUTCMonth() + 5)).toISOString(),
+  description,
+  topics,
+  languages,
+});
+
+function repoDocuments(): RepoDocument[] {
+  return [
+    doc(
+      'campus-map-android',
+      '2018-04-11T09:00:00Z',
+      'Android campus map app with offline transit schedules',
+      ['android', 'maps'],
+      ['Kotlin', 'XML']
+    ),
+    doc(
+      'flashcards-android',
+      '2019-02-03T09:00:00Z',
+      'Android flashcards app with spaced repetition',
+      ['android', 'education'],
+      ['Kotlin']
+    ),
+    doc(
+      'step-counter',
+      '2019-09-18T09:00:00Z',
+      'Android step counter using the sensor API',
+      ['android', 'health'],
+      ['Java']
+    ),
+    doc(
+      'spotify-party-queue',
+      '2020-05-21T09:00:00Z',
+      'Collaborative Spotify queue — friends vote on the next track via the Spotify Web API',
+      ['spotify', 'music', 'api'],
+      ['TypeScript', 'Vue']
+    ),
+    doc(
+      'spotify-taste-graph',
+      '2020-11-08T09:00:00Z',
+      'Graph your Spotify listening: artists and playlists as a network from the Spotify API',
+      ['spotify', 'music', 'graph'],
+      ['Python']
+    ),
+    doc(
+      'playlist-exporter',
+      '2021-03-14T09:00:00Z',
+      'Export and back up Spotify playlists to plain text',
+      ['spotify', 'music', 'backup'],
+      ['Python']
+    ),
+    doc(
+      'task-board-web',
+      '2022-01-25T09:00:00Z',
+      'Realtime collaborative task board web app',
+      ['web', 'realtime'],
+      ['TypeScript', 'Vue']
+    ),
+    doc(
+      'component-gallery',
+      '2022-08-30T09:00:00Z',
+      'Web component gallery and design system playground',
+      ['web', 'components'],
+      ['TypeScript', 'Svelte']
+    ),
+    doc(
+      'tiny-embedder',
+      '2023-06-12T09:00:00Z',
+      'Tiny embedding model experiments: multi-head vectors, whitening and vector search',
+      ['mlp', 'embeddings', 'vectors'],
+      ['Python']
+    ),
+    doc(
+      'vector-playground',
+      '2024-02-19T09:00:00Z',
+      'Embedding vector playground — nearest neighbours, clustering and search over embeddings',
+      ['embeddings', 'search', 'vectors'],
+      ['Python', 'Rust']
+    ),
+    doc(
+      'music-atlas',
+      '2025-05-07T09:00:00Z',
+      'Music relationship atlas: a graph of artists built from open music data',
+      ['music', 'graph', 'data'],
+      ['Go', 'TypeScript']
+    ),
+    doc(
+      'profile-cards-action',
+      '2026-07-22T09:00:00Z',
+      'GitHub Action that renders profile README cards as SVG from the GitHub API',
+      ['github', 'svg', 'profile'],
+      ['TypeScript']
+    ),
+  ];
+}
+
 export function makeFixture(): ProfileData {
   const trailing = trailingDays();
   return {
     login: 'seijikohara',
+    accountCreatedAt: '2019-01-15T00:00:00.000Z',
     name: 'Seiji Kohara',
     followers: 21,
     publicSourceRepos: 41,
@@ -294,6 +412,7 @@ export function makeFixture(): ProfileData {
       nameWithOwner: 'kovidgoyal/kitty',
     },
     repositories: portfolioRepos(),
+    documents: repoDocuments(),
     trailingCommits: { total: 1432, repositories: 18 },
     generatedAt: '2026-07-22T03:17:00.000Z',
   };

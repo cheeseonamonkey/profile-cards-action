@@ -5,10 +5,12 @@ import type { CardLayout, LegendStyle } from './cards.js';
 import {
   DEFAULT_COMMIT_SWEEP_LIMIT,
   DEFAULT_LANGUAGE_LIMIT,
+  DEFAULT_ERA_GRANULARITY,
   DEFAULT_LAYOUT,
   DEFAULT_LEGEND,
   DEFAULT_PALETTE,
 } from './config.js';
+import type { EraGranularity } from './compute/eras.js';
 import { PALETTE_IDS, type PaletteId } from './theme.js';
 
 /** Theme identifier accepted by the `themes` input. */
@@ -32,6 +34,8 @@ export interface ActionInputs {
   readonly monoFont: string;
   /** Languages the languages card lists before the rest fold into "Other" (>= 1). */
   readonly languageLimit: number;
+  /** How eagerly the eras card's segmentation splits the monthly evidence stream into eras. */
+  readonly eraGranularity: EraGranularity;
   /** Repositories the commit sweep visits, most recently pushed first; 0 = no cap. */
   readonly commitSweepLimit: number;
   /** How the magnitude ramp is labelled on the cards that draw one. */
@@ -62,6 +66,7 @@ export const KNOWN_CARDS: readonly string[] = [
   'repositories',
   'portfolio',
   'languages',
+  'eras',
 ];
 
 const THEME_IDS: readonly ThemeId[] = ['light', 'dark'];
@@ -139,6 +144,19 @@ function parseLanguageLimit(raw: string): number {
   return value;
 }
 
+const ERA_GRANULARITIES: readonly EraGranularity[] = ['coarse', 'balanced', 'fine'];
+
+/** Parse `era-granularity`: one of the known presets, or the default when empty. */
+function parseEraGranularity(raw: string): EraGranularity {
+  const value = raw.trim().toLowerCase();
+  if (value === '') return DEFAULT_ERA_GRANULARITY;
+  const found = ERA_GRANULARITIES.find((g) => g === value);
+  if (found === undefined) {
+    throw new Error(`Unknown era-granularity "${value}". Valid: ${ERA_GRANULARITIES.join(', ')}.`);
+  }
+  return found;
+}
+
 /** Parse `commit-sweep-limit`: a non-negative integer, or the default when empty. */
 function parseCommitSweepLimit(raw: string): number {
   const trimmed = raw.trim();
@@ -205,6 +223,7 @@ export function readInputs(): ActionInputs {
   const font = core.getInput('font').trim() || DEFAULT_FONT;
   const monoFont = core.getInput('mono-font').trim() || DEFAULT_MONO_FONT;
   const languageLimit = parseLanguageLimit(core.getInput('language-limit'));
+  const eraGranularity = parseEraGranularity(core.getInput('era-granularity'));
   const commitSweepLimit = parseCommitSweepLimit(core.getInput('commit-sweep-limit'));
   const legend = parseLegend(core.getInput('legend'));
   const badges = core
@@ -225,6 +244,7 @@ export function readInputs(): ActionInputs {
     font,
     monoFont,
     languageLimit,
+    eraGranularity,
     commitSweepLimit,
     legend,
     badges,

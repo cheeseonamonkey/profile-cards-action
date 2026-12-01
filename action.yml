@@ -17,7 +17,7 @@ inputs:
       Cards to render (comma/space/newline separated). With `layout: combined`,
       this order is the order the cards stack in.
     required: false
-    default: 'overview,momentum,contributions,lifetime,composition,rhythm,cadence,repositories,portfolio,languages'
+    default: 'overview,momentum,contributions,lifetime,composition,rhythm,cadence,repositories,portfolio,languages,eras'
   layout:
     description: >-
       "split" writes one SVG per card and theme (<card>.<theme>.svg).
@@ -59,6 +59,14 @@ inputs:
       (0, 1-7, 8-19, …). Affects contributions, lifetime, and cadence.
     required: false
     default: 'ramp'
+  era-granularity:
+    description: >-
+      How eagerly the eras card's change-point segmentation splits the
+      monthly evidence stream into eras: "coarse" makes fewer, longer
+      eras, "balanced" is the default, and "fine" makes more, shorter
+      eras by lowering the gain a split must clear.
+    required: false
+    default: 'balanced'
   commit-sweep-limit:
     description: >-
       Repositories the cadence card's commit sweep visits, most recently pushed first.

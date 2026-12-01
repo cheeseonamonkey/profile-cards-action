@@ -57772,6 +57772,11 @@ function renderBadges(names, themes) {
 /** Hue family for magnitude marks and chrome. Mirrors action.yml's `palette` default. */
 const DEFAULT_PALETTE = "green";
 /**
+* How eagerly the eras card's segmentation splits the monthly evidence
+* stream into eras. Mirrors action.yml's `era-granularity` default.
+*/
+const DEFAULT_ERA_GRANULARITY = "balanced";
+/**
 * How the magnitude ramp is labelled. Mirrors action.yml's `legend` default:
 * "ramp" keeps the calendar's familiar Less…More, "scale" prints the counts
 * each step stands for.
@@ -57979,6 +57984,31 @@ var import_lucide = (/* @__PURE__ */ __commonJSMin(((exports) => {
 			r: "4"
 		}]
 	];
+	const Waypoints = [
+		["path", { d: "m10.586 5.414-5.172 5.172" }],
+		["path", { d: "m18.586 13.414-5.172 5.172" }],
+		["path", { d: "M6 12h12" }],
+		["circle", {
+			cx: "12",
+			cy: "20",
+			r: "2"
+		}],
+		["circle", {
+			cx: "12",
+			cy: "4",
+			r: "2"
+		}],
+		["circle", {
+			cx: "20",
+			cy: "12",
+			r: "2"
+		}],
+		["circle", {
+			cx: "4",
+			cy: "12",
+			r: "2"
+		}]
+	];
 	exports.CalendarCheck = CalendarCheck;
 	exports.CalendarDays = CalendarDays;
 	exports.CalendarRange = CalendarRange;
@@ -57999,6 +58029,7 @@ var import_lucide = (/* @__PURE__ */ __commonJSMin(((exports) => {
 	exports.TrendingUp = TrendingUp;
 	exports.Trophy = Trophy;
 	exports.Users = Users;
+	exports.Waypoints = Waypoints;
 })))();
 /**
 * Log-spaced buckets of lines changed per commit.
@@ -58731,8 +58762,8 @@ const EYEBROW_BASELINE$1 = 68;
 const HIST_MAX_HEIGHT = 30;
 const HIST_BASELINE = 102;
 const GRID_TOP = 122;
-const ROW_H$3 = 24;
-const TICK_BASELINE$1 = GRID_TOP + ROW_H$3 * WEEKDAY_LABELS$1.length + 16;
+const ROW_H$4 = 24;
+const TICK_BASELINE$1 = GRID_TOP + ROW_H$4 * WEEKDAY_LABELS$1.length + 16;
 const SIZE_MAX_HEIGHT = 34;
 const SIZE_BASELINE = TICK_BASELINE$1 + 18 + SIZE_MAX_HEIGHT;
 const SIZE_LABEL_BASELINE = SIZE_BASELINE + 13;
@@ -58806,7 +58837,7 @@ function renderCadence(data, theme, legendStyle = DEFAULT_LEGEND) {
 		const cx = columnX(hour) + COL_W / 2;
 		const dots = cadence.levels.map((row, weekday) => {
 			const level = row[hour] ?? 0;
-			const cy = GRID_TOP + weekday * ROW_H$3 + ROW_H$3 / 2;
+			const cy = GRID_TOP + weekday * ROW_H$4 + ROW_H$4 / 2;
 			const isPeak = cadence.peak !== void 0 && cadence.peak.weekday === weekday && cadence.peak.hour === hour;
 			return el("circle", {
 				cx,
@@ -58822,7 +58853,7 @@ function renderCadence(data, theme, legendStyle = DEFAULT_LEGEND) {
 	});
 	const weekdayLabels = WEEKDAY_LABELS$1.map((label, index) => el("text", {
 		x: 66,
-		y: GRID_TOP + index * ROW_H$3 + ROW_H$3 / 2 + 4,
+		y: GRID_TOP + index * ROW_H$4 + ROW_H$4 / 2 + 4,
 		class: "t-label",
 		"text-anchor": "end"
 	}, textNode(label)));
@@ -59012,7 +59043,7 @@ function computeComposition(years) {
 * with the drawn rectangles.
 */
 const MAX_BAR_HEIGHT = 110;
-const BAR_WIDTH = 30;
+const BAR_WIDTH$1 = 30;
 const BAR_CAP_RADIUS = 6;
 const SEAM = 1.5;
 const SERIES = [
@@ -59065,7 +59096,7 @@ function renderComposition(data, theme) {
 	const step = years.length > 1 ? 480 / (years.length - 1) : 0;
 	const bars = years.map((year, i) => {
 		const cx = 24 + i * band + band / 2;
-		const barWidth = Math.max(4, Math.min(BAR_WIDTH, band - 8));
+		const barWidth = Math.max(4, Math.min(BAR_WIDTH$1, band - 8));
 		const x = cx - barWidth / 2;
 		const segments = SERIES.map((series) => ({
 			color: theme.seriesRamp[series.index],
@@ -60545,7 +60576,7 @@ function repoLabelSpans(nameWithOwner, fg, maxChars, login) {
 const MAX_ROWS$1 = 12;
 const HEAD_BASELINE = 62;
 const BAND_TOP$2 = 78;
-const ROW_H$2 = 24;
+const ROW_H$3 = 24;
 const DOT_CX$1 = 29;
 const MARK_SIZE$1 = 13;
 const NAME_X = 42;
@@ -60591,7 +60622,7 @@ function renderPortfolio(data, theme) {
 	const span = Math.max(1, nowMs - startMs);
 	const x = (ms) => TRACK_X + (ms - startMs) / span * TRACK_WIDTH;
 	const lifelines = rows.map((repo, index) => {
-		const rowCenter = BAND_TOP$2 + index * ROW_H$2 + ROW_H$2 / 2;
+		const rowCenter = BAND_TOP$2 + index * ROW_H$3 + ROW_H$3 / 2;
 		const level = recencyLevel(repo.pushedAt, nowMs);
 		const fill = theme.contribRamp[level];
 		const from = x(Date.parse(repo.createdAt));
@@ -60615,7 +60646,7 @@ function renderPortfolio(data, theme) {
 		}));
 	});
 	const labels = rows.flatMap((repo, index) => {
-		const baseline = BAND_TOP$2 + index * ROW_H$2 + ROW_H$2 / 2 + 4;
+		const baseline = BAND_TOP$2 + index * ROW_H$3 + ROW_H$3 / 2 + 4;
 		return [
 			languageMark(repo.language?.name, repo.language?.color ?? theme.border, DOT_CX$1, baseline - 4, MARK_SIZE$1),
 			el("text", {
@@ -60637,7 +60668,7 @@ function renderPortfolio(data, theme) {
 			}, textNode(repo.license ?? "—"))
 		];
 	});
-	const bandBottom = BAND_TOP$2 + rows.length * ROW_H$2;
+	const bandBottom = BAND_TOP$2 + rows.length * ROW_H$3;
 	const tickBaseline = bandBottom + 17;
 	const ticks = yearTicks(startMs, nowMs).map((tick) => el("text", {
 		x: x(tick.ms),
@@ -60776,7 +60807,7 @@ function computeRepositories(repos) {
 * as the calendar cards instead of singling the leader out in a second hue.
 */
 const BAND_TOP$1 = 62;
-const ROW_H$1 = 30;
+const ROW_H$2 = 30;
 const BAR_H = 12;
 const RANK_X = 36;
 const DOT_CX = 49;
@@ -60842,7 +60873,7 @@ function renderRepositories(data, theme) {
 	const values = [];
 	const bars = [];
 	ranking.rows.forEach((row, index) => {
-		const rowCenter = BAND_TOP$1 + index * ROW_H$1 + ROW_H$1 / 2;
+		const rowCenter = BAND_TOP$1 + index * ROW_H$2 + ROW_H$2 / 2;
 		const trackLength = trackMax === 0 ? 0 : Math.max(row.lifetimeCommits, row.commits) / trackMax * BAR_MAX_LEN;
 		const length = trackMax === 0 ? 0 : Math.max(MIN_BAR$1, row.commits / trackMax * BAR_MAX_LEN);
 		labels.push(el("text", {
@@ -60871,7 +60902,7 @@ function renderRepositories(data, theme) {
 		class: "t-label"
 	}, textNode("No public commits in the trailing year")) : "";
 	const bandRows = Math.max(1, ranking.rows.length);
-	const bandBottom = BAND_TOP$1 + bandRows * ROW_H$1;
+	const bandBottom = BAND_TOP$1 + bandRows * ROW_H$2;
 	const footerBaseline = bandBottom + 27;
 	const scope = data.trailingCommits;
 	const footerParts = [
@@ -61047,7 +61078,7 @@ const RIGHT_W = 431;
 const BAR_START_X = 60;
 const WEEKDAY_BAR_H = 10;
 const WEEKDAY_MAX_LEN = 259;
-const ROW_H = 104 / WEEKDAY_LABELS.length;
+const ROW_H$1 = 104 / WEEKDAY_LABELS.length;
 const MONTH_BAND = RIGHT_W / MONTH_LETTERS.length;
 const MONTH_BAR_W = 14;
 const MONTH_VALUE_BASELINE = 82;
@@ -61059,7 +61090,7 @@ const MIN_BAR = 3;
 * sit on the end of every bar telling the reader nothing.
 */
 const MIN_HISTORY_DAYS = 550;
-const MONTH_NAMES = [
+const MONTH_NAMES$1 = [
 	"January",
 	"February",
 	"March",
@@ -61136,7 +61167,7 @@ function renderRhythm(data, theme) {
 	const weekdayMarkers = [];
 	WEEKDAY_LABELS.forEach((label, index) => {
 		const value = rhythm.weekday[index] ?? 0;
-		const rowCenter = BAND_TOP + index * ROW_H + ROW_H / 2;
+		const rowCenter = BAND_TOP + index * ROW_H$1 + ROW_H$1 / 2;
 		const top = rowCenter - WEEKDAY_BAR_H / 2;
 		const scaled = weekdayAxis === 0 ? 0 : (weekdayShares[index] ?? 0) / weekdayAxis * WEEKDAY_MAX_LEN;
 		const length = value === 0 ? 0 : Math.max(MIN_BAR, scaled);
@@ -61225,14 +61256,1327 @@ function renderRhythm(data, theme) {
 		height: 262,
 		title: "Activity rhythm",
 		note: comparable ? "all contribution types · share of all years vs trailing year" : "all contribution types · all years",
-		description: `Activity rhythm for ${data.login}: contributions by weekday and by month of year, busiest on ${WEEKDAY_LABELS[rhythm.peakWeekday] ?? "Mon"} and in ${MONTH_NAMES[rhythm.peakMonth] ?? "January"}.`,
+		description: `Activity rhythm for ${data.login}: contributions by weekday and by month of year, busiest on ${WEEKDAY_LABELS[rhythm.peakWeekday] ?? "Mon"} and in ${MONTH_NAMES$1[rhythm.peakMonth] ?? "January"}.`,
 		extraCss: ".hbar{opacity:0;animation:growX .55s cubic-bezier(.2,.7,.3,1) forwards}.vbar{opacity:0;animation:grow .55s cubic-bezier(.2,.7,.3,1) forwards}"
 	}, el("g", { class: "fade" }, eyebrows, key, ...weekdayTracks, ...monthTracks, ...weekdayLabels, ...monthLabels, footer), ...weekdayBars, ...monthBars, el("g", { class: "fade" }, ...weekdayMarkers, ...monthMarkers));
+}
+// src/compute/topics.ts
+/**
+* Words that carry no topic signal in repository prose. Deliberately small
+* and English-only — a stop list is an editorial choice, and a short one
+* fails visibly (a bland word ranks) rather than silently (a real topic is
+* swallowed). Project-generic GitHub vocabulary joins the grammar words:
+* "app" or "api" on their own say almost nothing about what work is about.
+*/
+const STOPWORDS = /* @__PURE__ */ new Set([
+	"the",
+	"and",
+	"for",
+	"with",
+	"from",
+	"into",
+	"your",
+	"you",
+	"that",
+	"this",
+	"are",
+	"was",
+	"were",
+	"has",
+	"have",
+	"had",
+	"its",
+	"it",
+	"of",
+	"on",
+	"in",
+	"to",
+	"a",
+	"an",
+	"by",
+	"at",
+	"as",
+	"is",
+	"or",
+	"be",
+	"via",
+	"using",
+	"use",
+	"used",
+	"app",
+	"apps",
+	"api",
+	"web",
+	"tool",
+	"tools",
+	"simple",
+	"small",
+	"tiny",
+	"new",
+	"one",
+	"all",
+	"any",
+	"can",
+	"get",
+	"set",
+	"based",
+	"over"
+]);
+/** Field weights: a topic tag is a human curating, a name is shorthand, prose is prose. */
+const TOPIC_WEIGHT = 3;
+const NAME_WEIGHT = 2;
+/** Split camelCase, kebab, snake and prose into lowercase word tokens. */
+function tokenize$1(text) {
+	return text.replace(/([A-Za-z0-9]+)(?:\.[A-Za-z0-9]+)+/g, "$1").replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase().split(/[^a-z0-9]+/).filter((token) => token.length >= 3 && !STOPWORDS.has(token) && !/^\d+$/.test(token));
+}
+/**
+* Tokens that name the corpus's owner rather than its subject: the login
+* itself, tokenized from every document's owner prefix. On a real profile
+* the login otherwise ranks near the top (the profile repository and the
+* `<login>.github.io` repository both carry it) — it is provenance, not a
+* topic.
+*/
+function ownerStopwords(documents) {
+	return new Set(documents.flatMap((doc) => tokenize$1(doc.nameWithOwner.split("/")[0] ?? "")));
+}
+/** One document as a weighted token multiset (topics ×3, name ×2, description ×1), minus owner tokens. */
+function weightedTokens(doc, stop = /* @__PURE__ */ new Set()) {
+	const keep = (tokens) => tokens.filter((token) => !stop.has(token));
+	return [
+		...keep(doc.topics.flatMap((topic) => tokenize$1(topic))).flatMap((t) => [
+			t,
+			t,
+			t
+		].slice(0, TOPIC_WEIGHT)),
+		...keep(tokenize$1(doc.name)).flatMap((t) => [t, t].slice(0, NAME_WEIGHT)),
+		...keep(tokenize$1(doc.description ?? ""))
+	];
+}
+/**
+* Every document as a weighted token-count map — the term–document
+* matrix source for the latent analysis in `lsa.ts`, with the same
+* field weights and owner stopwords the term scoring uses, so both
+* methods read the same corpus.
+*/
+function corpusTokenCounts(documents) {
+	const stop = ownerStopwords(documents);
+	return documents.map((doc) => {
+		const counts = /* @__PURE__ */ new Map();
+		for (const token of weightedTokens(doc, stop)) counts.set(token, (counts.get(token) ?? 0) + 1);
+		return counts;
+	});
+}
+/**
+* The vocabulary fit to *name* things with: tokens attested as whole
+* words somewhere in the corpus, plus adjacent pairs attested in raw
+* text. Camel splitting manufactures fragments — "track" out of
+* PoolTrack — that no one ever wrote as a word; a fragment may still
+* count as evidence, but it cannot headline a label. Attestation is
+* a property of the corpus's own writing, not an editorial list.
+*/
+function labelVocabulary(documents) {
+	const stop = ownerStopwords(documents);
+	const rawTokens = (text) => text.replace(/([A-Za-z0-9]+)(?:\.[A-Za-z0-9]+)+/g, "$1").toLowerCase().split(/[^a-z0-9]+/).filter((token) => token.length >= 3 && !STOPWORDS.has(token) && !/^\d+$/.test(token) && !stop.has(token));
+	const vocabulary = /* @__PURE__ */ new Set();
+	for (const doc of documents) {
+		const sequences = [
+			...doc.topics.map((topic) => rawTokens(topic)),
+			rawTokens(doc.name),
+			rawTokens(doc.description ?? "")
+		];
+		for (const sequence of sequences) {
+			for (const token of sequence) vocabulary.add(token);
+			for (const pair of bigrams(sequence)) vocabulary.add(pair);
+		}
+	}
+	return vocabulary;
+}
+/** One document as per-field token sequences — each topic on its own, the name, the description. */
+function tokenSequences(doc, stop) {
+	const keep = (tokens) => tokens.filter((token) => !stop.has(token));
+	return [
+		...doc.topics.map((topic) => keep(tokenize$1(topic))),
+		keep(tokenize$1(doc.name)),
+		keep(tokenize$1(doc.description ?? ""))
+	].filter((sequence) => sequence.length > 0);
+}
+/** Field weight of a sequence, by position in tokenSequences' output shape. */
+function sequenceWeight(doc, sequenceIndex) {
+	if (sequenceIndex < doc.topics.length) return TOPIC_WEIGHT;
+	if (sequenceIndex === doc.topics.length) return NAME_WEIGHT;
+	return 1;
+}
+/** Adjacent pairs of a sequence, as "first second" strings. */
+function bigrams(sequence) {
+	return sequence.slice(0, -1).map((token, i) => `${token} ${sequence[i + 1] ?? ""}`);
+}
+/**
+* Occurrences a phrase must reach, and the pointwise mutual information
+* it must clear, to count as a phrase of the corpus. Two sightings is
+* the smallest evidence a pairing is a habit rather than an accident;
+* PMI ≥ 1 asks the pair to co-occur at least e× more often than its
+* parts would by chance. Both are properties of the corpus's language,
+* not of any one profile.
+*/
+const MIN_PHRASE_OCCURRENCES = 2;
+const MIN_PHRASE_PMI = 1;
+/**
+* The corpus's phrases: adjacent token pairs that recur and cohere —
+* "paper trading", "word embeddings", "machine learning". A bare word
+* is often a fragment or an ambiguity; a phrase is a topic a reader
+* can recognise. Mined from every document's field sequences.
+*/
+function phrases(documents) {
+	const stop = ownerStopwords(documents);
+	const sequences = documents.flatMap((doc) => tokenSequences(doc, stop));
+	const total = sequences.reduce((sum, sequence) => sum + sequence.length, 0);
+	const unigrams = /* @__PURE__ */ new Map();
+	const pairs = /* @__PURE__ */ new Map();
+	for (const sequence of sequences) {
+		for (const token of sequence) unigrams.set(token, (unigrams.get(token) ?? 0) + 1);
+		for (const pair of bigrams(sequence)) pairs.set(pair, (pairs.get(pair) ?? 0) + 1);
+	}
+	return new Set([...pairs].filter(([pair, count]) => {
+		if (count < MIN_PHRASE_OCCURRENCES) return false;
+		const [first, second] = pair.split(" ");
+		const expected = (unigrams.get(first ?? "") ?? 0) * (unigrams.get(second ?? "") ?? 0) / Math.max(1, total);
+		return expected > 0 && Math.log(count / expected) >= MIN_PHRASE_PMI;
+	}).map(([pair]) => pair));
+}
+/**
+* Weighted counts over unigrams plus the corpus's phrases, for one
+* set of documents. Each document's evidence for a term saturates at
+* TOPIC_WEIGHT — the strongest single field signal — so repetition
+* inside one repository cannot impersonate a theme its neighbours
+* share; only accumulation across documents builds a term's mass.
+*/
+function termCounts(documents, phraseSet, stop) {
+	const counts = /* @__PURE__ */ new Map();
+	const merge = (local) => {
+		for (const [term, count] of local) counts.set(term, (counts.get(term) ?? 0) + Math.min(count, TOPIC_WEIGHT));
+	};
+	for (const docCounts of corpusTokenCounts(documents)) merge(docCounts);
+	for (const doc of documents) {
+		const local = /* @__PURE__ */ new Map();
+		tokenSequences(doc, stop).forEach((sequence, index) => {
+			const weight = sequenceWeight(doc, index);
+			for (const pair of bigrams(sequence)) if (phraseSet.has(pair)) local.set(pair, (local.get(pair) ?? 0) + weight);
+		});
+		merge(local);
+	}
+	return counts;
+}
+/**
+* Total prior mass of the log-odds shrinkage, spread over the
+* vocabulary in proportion to background rates. Ten is deliberately
+* weak: enough that a word seen once cannot outrank a word an era
+* genuinely shares, light enough that real distinctiveness survives.
+*/
+const PRIOR_MASS = 10;
+/**
+* What a subset of the corpus is *about*, against the rest of it:
+* weighted log-odds with an informative prior (Monroe, Colaresi &
+* Quinn's "fightin' words"), over unigrams and mined phrases. When
+* the subset is the whole corpus there is nothing to contrast with,
+* and the ranking falls back to the subset's own most-used terms.
+*
+* Raw distinctiveness (BM25, plain log-odds) crowns whatever is rarest
+* — one repository's name fragments and pet words. The prior shrinks
+* every term toward the corpus rate in proportion to how little
+* evidence backs it, and ranking by the z-score divides by the
+* remaining uncertainty: a term an era shares across its repositories
+* outranks a term one repository happens to repeat, on any profile.
+*/
+function distinctiveTerms(subset, background, limit = 3) {
+	if (subset.length === 0 || background.length === 0) return [];
+	const stop = ownerStopwords(background);
+	const phraseSet = phrases(background);
+	const vocabulary = labelVocabulary(background);
+	const eligible = (term) => vocabulary.has(term) || term.includes(" ") && term.split(" ").every((part) => vocabulary.has(part));
+	const select = (ranked) => {
+		const used = /* @__PURE__ */ new Set();
+		const picked = [];
+		for (const entry of ranked) {
+			if (picked.length >= limit) break;
+			if (!eligible(entry.term)) continue;
+			const parts = entry.term.split(" ");
+			if (parts.some((part) => used.has(part))) continue;
+			const previous = picked.at(-1);
+			if (previous && !previous.term.includes(" ") && parts.length === 1) {
+				const merged = [`${previous.term} ${entry.term}`, `${entry.term} ${previous.term}`].find((pair) => phraseSet.has(pair));
+				if (merged) {
+					picked[picked.length - 1] = {
+						term: merged,
+						score: previous.score
+					};
+					used.add(entry.term);
+					continue;
+				}
+			}
+			picked.push(entry);
+			for (const part of parts) used.add(part);
+		}
+		return picked;
+	};
+	const a = termCounts(subset, phraseSet, stop);
+	const inSubset = new Set(subset);
+	const rest = background.filter((doc) => !inSubset.has(doc));
+	if (rest.length === 0) return select([...a.entries()].map(([term, score]) => ({
+		term,
+		score
+	})).toSorted((x, y) => y.score - x.score || x.term.localeCompare(y.term)));
+	const b = termCounts(rest, phraseSet, stop);
+	const totalA = [...a.values()].reduce((sum, value) => sum + value, 0);
+	const totalB = [...b.values()].reduce((sum, value) => sum + value, 0);
+	if (totalA === 0 || totalB === 0) return [];
+	return select([.../* @__PURE__ */ new Set([...a.keys(), ...b.keys()])].map((term) => {
+		const av = a.get(term) ?? 0;
+		const bv = b.get(term) ?? 0;
+		const alpha = PRIOR_MASS * (av + bv) / (totalA + totalB);
+		return {
+			term,
+			score: (Math.log((av + alpha) / (totalA + PRIOR_MASS - av - alpha)) - Math.log((bv + alpha) / (totalB + PRIOR_MASS - bv - alpha))) / Math.sqrt(1 / (av + alpha) + 1 / (bv + alpha))
+		};
+	}).filter((entry) => entry.score > 0).toSorted((x, y) => y.score - x.score || x.term.localeCompare(y.term)));
+}
+// src/compute/eras.ts
+const DOMAINS = [
+	{
+		id: "music",
+		label: "Music & audio APIs",
+		keywords: [
+			"spotify",
+			"music",
+			"audio",
+			"playlist",
+			"playlists",
+			"artist",
+			"artists",
+			"song",
+			"songs",
+			"listening",
+			"album",
+			"albums",
+			"musicbrainz"
+		],
+		subcategories: [{
+			id: "streaming",
+			label: "Spotify & streaming",
+			keywords: [
+				"spotify",
+				"playlist",
+				"playlists",
+				"listening"
+			]
+		}, {
+			id: "catalogs",
+			label: "Artists & catalogs",
+			keywords: [
+				"artist",
+				"artists",
+				"song",
+				"songs",
+				"album",
+				"albums",
+				"musicbrainz"
+			]
+		}],
+		languages: []
+	},
+	{
+		id: "android",
+		label: "Android & mobile",
+		keywords: [
+			"android",
+			"mobile",
+			"ios",
+			"flutter",
+			"sensor",
+			"sensors",
+			"transit",
+			"campus"
+		],
+		languages: [
+			"Kotlin",
+			"Java",
+			"Swift",
+			"Dart"
+		]
+	},
+	{
+		id: "ml",
+		label: "ML & embeddings",
+		keywords: [
+			"mlp",
+			"embedding",
+			"embeddings",
+			"vector",
+			"vectors",
+			"neural",
+			"transformer",
+			"clustering",
+			"whitening",
+			"pytorch",
+			"llm",
+			"llms",
+			"model",
+			"models",
+			"nlp",
+			"semantic",
+			"word2vec",
+			"agentic",
+			"chatbot",
+			"prompt",
+			"prompts"
+		],
+		subcategories: [
+			{
+				id: "embeddings",
+				label: "Embeddings & vectors",
+				keywords: [
+					"embedding",
+					"embeddings",
+					"vector",
+					"vectors",
+					"word2vec",
+					"semantic",
+					"whitening",
+					"clustering"
+				]
+			},
+			{
+				id: "llms",
+				label: "LLMs & agents",
+				keywords: [
+					"llm",
+					"llms",
+					"agentic",
+					"chatbot",
+					"prompt",
+					"prompts",
+					"nlp"
+				]
+			},
+			{
+				id: "models",
+				label: "Models & training",
+				keywords: [
+					"mlp",
+					"neural",
+					"transformer",
+					"pytorch",
+					"model",
+					"models"
+				]
+			}
+		],
+		languages: []
+	},
+	{
+		id: "web",
+		label: "Web apps",
+		keywords: [
+			"realtime",
+			"collaborative",
+			"component",
+			"components",
+			"frontend",
+			"react",
+			"vite",
+			"tailwind",
+			"nextjs",
+			"vue",
+			"svelte",
+			"website",
+			"dashboard",
+			"board",
+			"gallery",
+			"design"
+		],
+		subcategories: [{
+			id: "frameworks",
+			label: "Frameworks & frontend",
+			keywords: [
+				"frontend",
+				"react",
+				"vite",
+				"tailwind",
+				"nextjs",
+				"vue",
+				"svelte",
+				"component",
+				"components"
+			]
+		}, {
+			id: "sites",
+			label: "Sites & dashboards",
+			keywords: [
+				"website",
+				"dashboard",
+				"gallery",
+				"design",
+				"board"
+			]
+		}],
+		languages: [
+			"Vue",
+			"Svelte",
+			"Astro"
+		]
+	},
+	{
+		id: "systems",
+		label: "Systems & Linux",
+		keywords: [
+			"linux",
+			"debian",
+			"iso",
+			"terminal",
+			"shell",
+			"kernel",
+			"docker",
+			"systemd",
+			"cli"
+		],
+		subcategories: [{
+			id: "linux",
+			label: "Linux & images",
+			keywords: [
+				"linux",
+				"debian",
+				"iso",
+				"kernel",
+				"systemd"
+			]
+		}, {
+			id: "shell",
+			label: "Shell & terminal",
+			keywords: [
+				"terminal",
+				"shell",
+				"cli"
+			]
+		}],
+		languages: [
+			"Shell",
+			"Rust",
+			"Go",
+			"C",
+			"C++"
+		]
+	},
+	{
+		id: "data",
+		label: "Data & graphs",
+		keywords: [
+			"graph",
+			"graphs",
+			"data",
+			"dataset",
+			"datasets",
+			"atlas",
+			"network",
+			"relationships",
+			"search"
+		],
+		subcategories: [{
+			id: "graphs",
+			label: "Graphs & networks",
+			keywords: [
+				"graph",
+				"graphs",
+				"atlas",
+				"network",
+				"relationships"
+			]
+		}, {
+			id: "datasets",
+			label: "Datasets & search",
+			keywords: [
+				"dataset",
+				"datasets",
+				"search"
+			]
+		}],
+		languages: []
+	},
+	{
+		id: "devtools",
+		label: "Dev tools & GitHub",
+		keywords: [
+			"github",
+			"svg",
+			"cards",
+			"profile",
+			"workflow",
+			"developer",
+			"action",
+			"actions"
+		],
+		languages: []
+	},
+	{
+		id: "finance",
+		label: "Finance & markets",
+		keywords: [
+			"polymarket",
+			"trading",
+			"trader",
+			"backtest",
+			"backtesting",
+			"betting",
+			"odds",
+			"stocks",
+			"crypto",
+			"finance",
+			"markets",
+			"market"
+		],
+		subcategories: [{
+			id: "trading",
+			label: "Trading & backtests",
+			keywords: [
+				"trading",
+				"trader",
+				"backtest",
+				"backtesting"
+			]
+		}, {
+			id: "markets",
+			label: "Markets & odds",
+			keywords: [
+				"polymarket",
+				"betting",
+				"odds",
+				"stocks",
+				"crypto",
+				"markets",
+				"market"
+			]
+		}],
+		languages: []
+	},
+	{
+		id: "games",
+		label: "Games & play",
+		keywords: [
+			"chess",
+			"game",
+			"games",
+			"gaming",
+			"osrs",
+			"runescape",
+			"tic",
+			"tac",
+			"toe",
+			"boardgame"
+		],
+		languages: []
+	},
+	{
+		id: "utility",
+		label: "Work & utilities",
+		keywords: [
+			"tracker",
+			"tracking",
+			"logger",
+			"logging",
+			"inventory",
+			"roster",
+			"timesheet",
+			"checklist",
+			"scheduling",
+			"reminder",
+			"reminders"
+		],
+		languages: []
+	}
+];
+/**
+* Score one document against every domain. Topics count double: they are
+* curated.
+*
+* Language (tooling) evidence is *gated* on a semantic co-signal: a
+* language only adds its point when the domain already scored from
+* keywords. Kotlin is not necessarily Android (a Kotlin terminal tool is
+* not a phone app) and Shell is not necessarily a Linux project (every
+* repo accretes a script or two) — on a real profile, ungated language
+* evidence merged four years into one "Android" era and crowned a
+* "Systems" era out of stray shell scripts.
+*/
+function scoreDocument(doc) {
+	const textTokens = /* @__PURE__ */ new Set([...tokenize$1(doc.name), ...tokenize$1(doc.description ?? "")]);
+	const topicTokens = new Set(doc.topics.flatMap((topic) => tokenize$1(topic)));
+	const scores = /* @__PURE__ */ new Map();
+	const subScores = /* @__PURE__ */ new Map();
+	for (const domain of DOMAINS) {
+		const hits = new Map(domain.keywords.map((keyword) => [keyword, (topicTokens.has(keyword) ? 2 : 0) + (textTokens.has(keyword) ? 1 : 0)]));
+		const keywordScore = [...hits.values()].reduce((sum, value) => sum + value, 0);
+		const score = keywordScore === 0 ? 0 : keywordScore + domain.languages.reduce((sum, language) => sum + (doc.languages.includes(language) ? 1 : 0), 0);
+		if (score > 0) {
+			scores.set(domain.id, score);
+			if (domain.subcategories) {
+				const named = domain.subcategories.map((sub) => ({
+					id: `${domain.id}/${sub.id}`,
+					value: sub.keywords.reduce((sum, keyword) => sum + (hits.get(keyword) ?? 0), 0)
+				}));
+				const general = score - named.reduce((sum, entry) => sum + entry.value, 0);
+				if (general > 0) subScores.set(`${domain.id}/general`, general);
+				for (const entry of named) if (entry.value > 0) subScores.set(entry.id, entry.value);
+			}
+		}
+	}
+	return {
+		doc,
+		scores,
+		subScores,
+		dominant: [...scores.entries()].toSorted((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? null
+	};
+}
+/** Cosine similarity between two domain-evidence vectors; 0 when either is empty. */
+function cosine(a, b) {
+	const normA = [...a.values()].reduce((sum, value) => sum + value * value, 0);
+	const normB = [...b.values()].reduce((sum, value) => sum + value * value, 0);
+	const dot = [...a].reduce((sum, [key, value]) => sum + value * (b.get(key) ?? 0), 0);
+	return normA === 0 || normB === 0 ? 0 : dot / (Math.sqrt(normA) * Math.sqrt(normB));
+}
+// src/compute/lsa.ts
+/**
+* Latent semantic analysis over the repository corpus: truncated SVD of
+* the TF-IDF term–document matrix, computed as the eigendecomposition
+* of the document Gram matrix (cyclic Jacobi rotations — deterministic,
+* and zero dependencies, like everything else in this action).
+*
+* The curated taxonomy in `eras.ts` can only find themes it has words
+* for. The latent axes find the themes the corpus actually contains —
+* clusters of vocabulary that travel together across repositories —
+* and the timeline consumes them as extra evidence channels.
+*/
+/** Vocabulary cap, heaviest terms first — the long tail is misspellings and one-off names, not themes. */
+const MAX_VOCAB = 220;
+/** Axes kept, at most — a card has room for a handful of discovered themes, not a spectrum. */
+const MAX_AXES = 6;
+/** An axis explaining less than this share of the corpus is noise, however clean its terms look. */
+const MIN_VARIANCE_SHARE = .025;
+/**
+* An axis carried by a single repository is that repository, not a theme:
+* the one repository on a real profile with curated topics otherwise
+* becomes its own latent axis.
+*/
+const MIN_AXIS_DOCS = 2;
+/** Latent channel colours, in axis order — distinct from every taxonomy domain colour. */
+function jacobiEigen(matrix) {
+	const n = matrix.length;
+	const a = matrix.map((row) => [...row]);
+	const v = range(n).map((i) => range(n).map((j) => i === j ? 1 : 0));
+	const pairs = range(n).flatMap((p) => range(n - p - 1).map((k) => ({
+		p,
+		q: p + 1 + k
+	})));
+	const sweep = (remaining) => {
+		if (remaining <= 0) return;
+		if (pairs.reduce((sum, { p, q }) => sum + (a[p]?.[q] ?? 0) ** 2, 0) < 1e-12) return;
+		for (const { p, q } of pairs) {
+			const apq = a[p]?.[q] ?? 0;
+			if (Math.abs(apq) < 1e-14) continue;
+			const theta = .5 * Math.atan2(2 * apq, (a[q]?.[q] ?? 0) - (a[p]?.[p] ?? 0));
+			const c = Math.cos(theta);
+			const s = Math.sin(theta);
+			for (const i of range(n)) {
+				const rowA = a[i];
+				const rowV = v[i];
+				if (!rowA || !rowV) continue;
+				const aip = rowA[p] ?? 0;
+				const aiq = rowA[q] ?? 0;
+				rowA[p] = c * aip + s * aiq;
+				rowA[q] = -s * aip + c * aiq;
+				const vip = rowV[p] ?? 0;
+				const viq = rowV[q] ?? 0;
+				rowV[p] = c * vip + s * viq;
+				rowV[q] = -s * vip + c * viq;
+			}
+			const rowP = a[p];
+			const rowQ = a[q];
+			if (rowP && rowQ) for (const i of range(n)) {
+				const api = rowP[i] ?? 0;
+				const aqi = rowQ[i] ?? 0;
+				rowP[i] = c * api + s * aqi;
+				rowQ[i] = -s * api + c * aqi;
+			}
+		}
+		sweep(remaining - 1);
+	};
+	sweep(100);
+	return {
+		values: range(n).map((i) => a[i]?.[i] ?? 0),
+		vectors: v
+	};
+}
+/**
+* Discover the corpus's latent themes. Axes are signed; each is flipped
+* so its heavier side is positive, and only that side is reported — the
+* negative side is the theme's absence, not a second theme.
+*/
+function latentAxes(documents) {
+	const n = documents.length;
+	if (n < 4) return [];
+	const counts = corpusTokenCounts(documents);
+	const docFreq = /* @__PURE__ */ new Map();
+	const mass = /* @__PURE__ */ new Map();
+	counts.forEach((docCounts) => {
+		for (const [term, count] of docCounts) {
+			docFreq.set(term, (docFreq.get(term) ?? 0) + 1);
+			mass.set(term, (mass.get(term) ?? 0) + count);
+		}
+	});
+	const vocab = [...mass.entries()].toSorted((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, MAX_VOCAB).map(([term]) => term);
+	if (vocab.length < 4) return [];
+	const idf = new Map(vocab.map((term) => [term, Math.log((1 + n) / (1 + (docFreq.get(term) ?? 0))) + 1]));
+	const matrix = vocab.map((term) => counts.map((docCounts) => (docCounts.get(term) ?? 0) * (idf.get(term) ?? 1)));
+	const { values, vectors } = jacobiEigen(range(n).map((i) => range(n).map((j) => range(vocab.length).reduce((dot, t) => dot + (matrix[t]?.[i] ?? 0) * (matrix[t]?.[j] ?? 0), 0))));
+	const totalVariance = values.reduce((sum, value) => sum + Math.max(0, value), 0);
+	if (totalVariance <= 0) return [];
+	const order = values.map((value, index) => ({
+		value,
+		index
+	})).filter((entry) => entry.value > 0).toSorted((a, b) => b.value - a.value);
+	const build = (entries, built) => {
+		const entry = entries[0];
+		if (!entry || built.length >= MAX_AXES) return built;
+		const share = entry.value / totalVariance;
+		if (share < MIN_VARIANCE_SHARE) return built;
+		const vector = range(n).map((docIndex) => vectors[docIndex]?.[entry.index] ?? 0);
+		const loadings = vocab.map((term, t) => ({
+			term,
+			loading: range(n).reduce((sum, d) => sum + (matrix[t]?.[d] ?? 0) * (vector[d] ?? 0), 0)
+		}));
+		const positive = loadings.filter((loading) => loading.loading > 0).toSorted((a, b) => b.loading - a.loading).slice(0, 8);
+		const negative = loadings.filter((loading) => loading.loading < 0).toSorted((a, b) => a.loading - b.loading).slice(0, 8);
+		const flip = negative.reduce((sum, loading) => sum + Math.abs(loading.loading), 0) > positive.reduce((sum, loading) => sum + loading.loading, 0);
+		const side = (flip ? negative : positive).map((loading) => ({
+			term: loading.term,
+			loading: Math.abs(loading.loading)
+		}));
+		const scale = Math.sqrt(entry.value);
+		const scores = new Map(documents.map((doc, docIndex) => [doc.nameWithOwner, (flip ? -1 : 1) * scale * (vector[docIndex] ?? 0)]).filter(([, coordinate]) => coordinate > 0));
+		const named = distinctiveTerms(documents.filter((doc) => scores.has(doc.nameWithOwner)).toSorted((x, y) => (scores.get(y.nameWithOwner) ?? 0) - (scores.get(x.nameWithOwner) ?? 0)).slice(0, 4), documents, 3).map(({ term, score }) => ({
+			term,
+			loading: score
+		}));
+		const terms = named.length > 0 ? named : side.map((candidate) => {
+			const df = docFreq.get(candidate.term) ?? 0;
+			return {
+				...candidate,
+				rank: candidate.loading * (df / (df + 2))
+			};
+		}).toSorted((x, y) => y.rank - x.rank).slice(0, 3).map(({ term, loading }) => ({
+			term,
+			loading
+		}));
+		const axis = terms.length === 0 || scores.size < MIN_AXIS_DOCS ? null : {
+			id: `latent-${built.length}`,
+			terms,
+			label: `Latent · ${terms.map((term) => term.term).join(" / ")}`,
+			varianceShare: share,
+			scores
+		};
+		return build(entries.slice(1), axis ? [...built, axis] : built);
+	};
+	return build(order, []);
+}
+const MONTH_NAMES = [
+	"Jan",
+	"Feb",
+	"Mar",
+	"Apr",
+	"May",
+	"Jun",
+	"Jul",
+	"Aug",
+	"Sep",
+	"Oct",
+	"Nov",
+	"Dec"
+];
+/**
+* Latent (LSA) channels may carry at most this fraction of the curated
+* taxonomy's total energy. Discovered themes should inform the
+* segmentation, not outvote the vocabulary a human chose on purpose.
+*/
+const LATENT_ENERGY_SHARE = .35;
+/**
+* Months a repository's evidence echoes after creation. `pushedAt` can
+* be years later on the strength of one stray commit; a project's
+* topical burst is months, and the cap keeps an old repository from
+* smearing across eras it did not participate in.
+*/
+const MAX_ACTIVE_MONTHS = 6;
+/**
+* Segmentation penalty per granularity: shorter minimum eras and a lower
+* gain bar split more readily. `minLength` counts series points —
+* quarters, at the resolution `computeTimeline` feeds in.
+*/
+const PARAMS = {
+	coarse: {
+		minLength: 6,
+		gain: .12,
+		maxSegments: 4
+	},
+	balanced: {
+		minLength: 4,
+		gain: .1,
+		maxSegments: 6
+	},
+	fine: {
+		minLength: 2,
+		gain: .05,
+		maxSegments: 9
+	}
+};
+function monthIndex(iso) {
+	const date = new Date(iso);
+	return date.getUTCFullYear() * 12 + date.getUTCMonth();
+}
+function monthLabel(index) {
+	return formatMonthYear(`${Math.floor(index / 12)}-${String(index % 12 + 1).padStart(2, "0")}-01`);
+}
+/** The head of a compound label, for "Mixed · A + B" naming. */
+function shortLabel(label) {
+	return label.split(" & ")[0] ?? label;
+}
+function rangeLabel(start, end) {
+	if (start === end) return monthLabel(start);
+	if (Math.floor(start / 12) === Math.floor(end / 12)) return `${MONTH_NAMES[start % 12]} – ${monthLabel(end)}`;
+	return `${monthLabel(start)} – ${monthLabel(end)}`;
+}
+/**
+* Build the monthly series and its channel list. Every repository weighs
+* the same — commit counts measure effort, not aboutness, and weighting
+* by them let two high-commit repositories name whole eras.
+*/
+function monthlySeries(documents, lifetime) {
+	if (documents.length === 0) return {
+		points: [],
+		channels: [],
+		subchannels: []
+	};
+	const axes = latentAxes(documents);
+	const channels = [...DOMAINS.map((domain) => ({
+		id: domain.id,
+		label: domain.label
+	})), ...axes.map((axis) => ({
+		id: axis.id,
+		label: axis.label
+	}))];
+	const subchannels = DOMAINS.flatMap((domain) => domain.subcategories ? [{
+		id: `${domain.id}/general`,
+		parentId: domain.id,
+		label: "General"
+	}, ...domain.subcategories.map((sub) => ({
+		id: `${domain.id}/${sub.id}`,
+		parentId: domain.id,
+		label: sub.label
+	}))] : []);
+	const spans = documents.map((doc) => {
+		const start = monthIndex(doc.createdAt);
+		const pushed = Math.max(start, monthIndex(doc.pushedAt ?? doc.createdAt));
+		return {
+			doc,
+			start,
+			end: Math.min(pushed, start + MAX_ACTIVE_MONTHS - 1)
+		};
+	});
+	const min = lifetime ? Math.min(monthIndex(lifetime.createdAt), ...spans.map((span) => span.start)) : Math.min(...spans.map((span) => span.start));
+	const max = lifetime ? Math.max(monthIndex(lifetime.generatedAt), ...spans.map((span) => span.end)) : Math.max(...spans.map((span) => span.end));
+	const prepared = spans.map((span) => {
+		const scored = scoreDocument(span.doc);
+		const coords = axes.map((axis) => ({
+			id: axis.id,
+			coord: axis.scores.get(span.doc.nameWithOwner) ?? 0
+		})).filter((entry) => entry.coord > 0);
+		const peak = Math.max(0, ...coords.map((entry) => entry.coord));
+		const latent = coords.filter((entry) => entry.coord >= .5 * peak).map((entry) => ({
+			id: entry.id,
+			value: entry.coord * entry.coord
+		}));
+		const months = span.end - span.start + 1;
+		const taxPerMonth = [...scored.scores.values()].reduce((sum, value) => sum + value, 0);
+		const latentPerMonth = latent.reduce((sum, entry) => sum + entry.value, 0);
+		return {
+			...span,
+			scored,
+			latent,
+			months,
+			taxPerMonth,
+			latentPerMonth
+		};
+	});
+	const taxTotal = prepared.reduce((sum, entry) => sum + entry.taxPerMonth * entry.months, 0);
+	const latentTotal = prepared.reduce((sum, entry) => sum + entry.latentPerMonth * entry.months, 0);
+	const latentFactor = latentTotal === 0 ? 0 : taxTotal === 0 ? 1 : LATENT_ENERGY_SHARE * taxTotal / latentTotal;
+	const byMonth = /* @__PURE__ */ new Map();
+	const bySubMonth = /* @__PURE__ */ new Map();
+	for (const entry of prepared) for (const offset of range(entry.months)) {
+		const totals = byMonth.get(entry.start + offset) ?? /* @__PURE__ */ new Map();
+		for (const latentEntry of entry.latent) totals.set(latentEntry.id, (totals.get(latentEntry.id) ?? 0) + latentEntry.value * latentFactor);
+		for (const [id, score] of entry.scored.scores) totals.set(id, (totals.get(id) ?? 0) + score);
+		byMonth.set(entry.start + offset, totals);
+		const subTotals = bySubMonth.get(entry.start + offset) ?? /* @__PURE__ */ new Map();
+		for (const [id, score] of entry.scored.subScores) subTotals.set(id, (subTotals.get(id) ?? 0) + score);
+		bySubMonth.set(entry.start + offset, subTotals);
+	}
+	return {
+		points: range(max - min + 1).map((offset) => {
+			const totals = byMonth.get(min + offset) ?? /* @__PURE__ */ new Map();
+			return {
+				index: min + offset,
+				totals,
+				subTotals: bySubMonth.get(min + offset) ?? /* @__PURE__ */ new Map(),
+				magnitude: [...totals.values()].reduce((sum, value) => sum + value, 0)
+			};
+		}),
+		channels,
+		subchannels
+	};
+}
+function vectorOf(point, channels) {
+	return channels.map((channel) => point.totals.get(channel.id) ?? 0);
+}
+function segmentCost(vectors, width, start, end) {
+	if (end - start <= 0) return 0;
+	const mean = range(width).map((axis) => range(end - start).reduce((sum, k) => sum + (vectors[start + k]?.[axis] ?? 0), 0) / (end - start));
+	return range(end - start).reduce((cost, k) => cost + range(width).reduce((inner, axis) => {
+		const diff = (vectors[start + k]?.[axis] ?? 0) - (mean[axis] ?? 0);
+		return inner + diff * diff;
+	}, 0), 0);
+}
+/**
+* Binary change-point segmentation: recursively split the series where
+* doing so most reduces within-segment squared distance, while the gain
+* clears the granularity's bar. Adjacent segments whose summed channel
+* vectors are near-parallel (cosine ≥ 0.85) merge afterwards — volume
+* changes alone should not fragment one regime into two eras — and a
+* segment with no evidence at all folds into its predecessor.
+*/
+function segmentRanges(points, channels, granularity) {
+	const params = PARAMS[granularity];
+	const width = channels.length;
+	const vectors = points.map((point) => vectorOf(point, channels));
+	const split = (start, end, maxLeaves) => {
+		if (end - start < params.minLength * 2 || maxLeaves <= 1) return [{
+			start,
+			end
+		}];
+		const whole = segmentCost(vectors, width, start, end);
+		if (whole === 0) return [{
+			start,
+			end
+		}];
+		const best = range(end - start - params.minLength * 2 + 1).map((offset) => {
+			const at = start + params.minLength + offset;
+			return {
+				at,
+				gain: whole - segmentCost(vectors, width, start, at) - segmentCost(vectors, width, at, end)
+			};
+		}).reduce((a, b) => b.gain > a.gain ? b : a, {
+			at: -1,
+			gain: 0
+		});
+		if (best.at < 0 || best.gain < params.gain * whole) return [{
+			start,
+			end
+		}];
+		const left = split(start, best.at, maxLeaves - 1);
+		return [...left, ...split(best.at, end, maxLeaves - left.length)];
+	};
+	const raw = points.length > 0 ? split(0, points.length, params.maxSegments) : [];
+	const sumOf = (segment) => {
+		const sums = /* @__PURE__ */ new Map();
+		for (const point of points.slice(segment.start, segment.end)) for (const [id, value] of point.totals) sums.set(id, (sums.get(id) ?? 0) + value);
+		return sums;
+	};
+	const mergedRanges = raw.reduce((merged, candidate) => {
+		const previous = merged.at(-1);
+		const rangeTotal = [...sumOf(candidate).values()].reduce((sum, value) => sum + value, 0);
+		if (previous && rangeTotal === 0) return [...merged.slice(0, -1), {
+			start: previous.start,
+			end: candidate.end
+		}];
+		if (previous && cosine(sumOf(previous), sumOf(candidate)) >= .85) return [...merged.slice(0, -1), {
+			start: previous.start,
+			end: candidate.end
+		}];
+		return [...merged, candidate];
+	}, []);
+	const [first, second] = mergedRanges;
+	if (first && second && [...sumOf(first).values()].reduce((sum, value) => sum + value, 0) === 0) return [{
+		start: first.start,
+		end: second.end
+	}, ...mergedRanges.slice(2)];
+	return mergedRanges;
+}
+/**
+* The full pipeline: monthly series, quarterly aggregation, change-point
+* segmentation, and era assembly. Naming is plurality-honest — a channel
+* under 35% of an era's evidence shares the name ("Mixed · A + B")
+* instead of claiming the era outright.
+*/
+function computeTimeline(documents, granularity = "balanced", lifetime) {
+	const { points, channels, subchannels } = monthlySeries(documents, lifetime);
+	if (points.length === 0) return {
+		points,
+		channels,
+		subchannels,
+		eras: []
+	};
+	const quarters = range(Math.ceil(points.length / 3)).map((quarter) => {
+		const members = points.slice(quarter * 3, quarter * 3 + 3);
+		const totals = /* @__PURE__ */ new Map();
+		const subTotals = /* @__PURE__ */ new Map();
+		for (const member of members) {
+			for (const [id, value] of member.totals) totals.set(id, (totals.get(id) ?? 0) + value);
+			for (const [id, value] of member.subTotals) subTotals.set(id, (subTotals.get(id) ?? 0) + value);
+		}
+		return {
+			index: members[0]?.index ?? 0,
+			totals,
+			subTotals,
+			magnitude: members.reduce((sum, member) => sum + member.magnitude, 0)
+		};
+	});
+	return {
+		points,
+		channels,
+		subchannels,
+		eras: segmentRanges(quarters, channels, granularity).map((span) => {
+			const startQuarter = quarters[span.start];
+			const endQuarter = quarters[span.end - 1];
+			if (!startQuarter || !endQuarter) throw new Error("segment range outside the series");
+			const startPoint = { index: startQuarter.index };
+			const lastMonth = points.at(-1)?.index ?? endQuarter.index;
+			const endPoint = { index: Math.min(endQuarter.index + 2, lastMonth) };
+			const sums = /* @__PURE__ */ new Map();
+			const subSums = /* @__PURE__ */ new Map();
+			for (const point of quarters.slice(span.start, span.end)) {
+				for (const [id, value] of point.totals) sums.set(id, (sums.get(id) ?? 0) + value);
+				for (const [id, value] of point.subTotals) subSums.set(id, (subSums.get(id) ?? 0) + value);
+			}
+			const total = [...sums.values()].reduce((sum, value) => sum + value, 0);
+			const domains = [...sums.entries()].map(([id, value]) => {
+				return {
+					id,
+					label: channels.find((entry) => entry.id === id)?.label ?? "Unclassified",
+					share: total > 0 ? value / total : 0,
+					subs: subchannels.filter((sub) => sub.parentId === id && (subSums.get(sub.id) ?? 0) > 0).map((sub) => ({
+						id: sub.id,
+						label: sub.label,
+						share: total > 0 ? (subSums.get(sub.id) ?? 0) / total : 0
+					}))
+				};
+			}).filter((entry) => entry.share >= .04).toSorted((a, b) => b.share - a.share);
+			const active = documents.filter((doc) => {
+				const start = monthIndex(doc.createdAt);
+				const pushed = Math.max(start, monthIndex(doc.pushedAt ?? doc.createdAt));
+				const end = Math.min(pushed, start + MAX_ACTIVE_MONTHS - 1);
+				return start <= endPoint.index && end >= startPoint.index;
+			});
+			const dominant = domains[0];
+			const runnerUp = domains[1];
+			return {
+				startIndex: startPoint.index,
+				endIndex: endPoint.index,
+				rangeLabel: rangeLabel(startPoint.index, endPoint.index),
+				label: !dominant || dominant.id === "unclassified" ? "Unclassified" : dominant.share >= .35 || !runnerUp ? dominant.label : `Mixed · ${shortLabel(dominant.label)} + ${shortLabel(runnerUp.label)}`,
+				domains,
+				documents: active,
+				terms: distinctiveTerms(active, documents, 3).map((term) => term.term)
+			};
+		})
+	};
+}
+// src/cards/eras.ts
+/**
+* Eras card: a lifetime, segmented into phases by what the work was about.
+*
+* Top: the monthly evidence stream — one stacked column per month,
+* coloured by channel (taxonomy domains plus the corpus's latent themes),
+* with a domain's subcategories stacked inside it as shades of its hue
+* — with a band per era beneath it. Below: one row per era with its
+* month range, the repositories active in it, its distinctive terms,
+* and a stacked bar of its channel mix, because an era is rarely only
+* one thing (the Spotify years are music *and* graphs).
+*/
+const STREAM_TOP = 60;
+const STREAM_H = 150;
+const BAND_Y = 218;
+const ROW_TOP = 260;
+const ROW_H = 54;
+const BAR_X = 454;
+const BAR_WIDTH = 368;
+const CONTENT_W = 798;
+/**
+* Channel colours, from the theme's own series ramp — the same five
+* hues the composition card cycles — so the card matches the rest of
+* the deck and follows the chosen palette. Colours are assigned by
+* prominence: the channels carrying the most evidence get the pure
+* ramp hues, and the rest repeat them at shifted lightness (the
+* theme's own way of extending a ramp) rather than introducing new
+* colours. Identity is carried by the labels; colour encodes weight.
+*/
+function channelColors(theme, channels, points) {
+	const totals = /* @__PURE__ */ new Map();
+	for (const point of points) for (const [id, value] of point.totals) totals.set(id, (totals.get(id) ?? 0) + value);
+	const ranked = channels.map((channel, index) => ({
+		id: channel.id,
+		index,
+		total: totals.get(channel.id) ?? 0
+	})).toSorted((a, b) => b.total - a.total || a.index - b.index);
+	const ramp = theme.seriesRamp;
+	const lift = theme.id === "dark" ? .045 : 0;
+	return new Map(ranked.map((entry, rank) => {
+		const base = ramp[rank % ramp.length] ?? theme.accent;
+		const cycle = Math.floor(rank / ramp.length);
+		const delta = lift + (theme.id === "dark" ? .07 : -.07) * cycle;
+		const color = delta === 0 ? base : shiftLightness(base, delta);
+		return [entry.id, color];
+	}));
+}
+function renderEras(data, theme, granularity = "balanced") {
+	const { points, channels, subchannels, eras } = computeTimeline(data.documents, granularity, {
+		createdAt: data.accountCreatedAt,
+		generatedAt: data.generatedAt
+	});
+	const colors = channelColors(theme, channels, points);
+	const fillFor = (id) => colors.get(id) ?? theme.track;
+	const subsByParent = /* @__PURE__ */ new Map();
+	for (const sub of subchannels) subsByParent.set(sub.parentId, [...subsByParent.get(sub.parentId) ?? [], sub]);
+	const shadeFor = (parentId, subId) => {
+		const index = (subsByParent.get(parentId) ?? []).findIndex((sub) => sub.id === subId);
+		if (index <= 0) return fillFor(parentId);
+		return shiftLightness(fillFor(parentId), (theme.id === "dark" ? .022 : -.022) * index);
+	};
+	if (eras.length === 0 || points.length === 0) return cardFrame({
+		theme,
+		icon: import_lucide.Waypoints,
+		height: 96,
+		title: "Eras",
+		description: `No era data for ${data.login}.`
+	}, el("text", {
+		x: 24,
+		y: 72,
+		class: "t-label"
+	}, textNode("No repository descriptions or topics")));
+	const maxMagnitude = Math.max(1, ...points.map((point) => point.magnitude));
+	const monthWidth = CONTENT_W / points.length;
+	const firstIndex = points[0]?.index ?? 0;
+	const xForMonth = (index) => 24 + (index - firstIndex) * monthWidth;
+	const guides = [
+		.2,
+		.4,
+		.6,
+		.8
+	].map((fraction) => hGuide(24, 822, STREAM_TOP + STREAM_H * (1 - fraction), theme));
+	const yearLines = points.flatMap((point, i) => i > 0 && point.index % 12 === 0 ? [vGuide(24 + i * monthWidth, STREAM_TOP, 210, theme)] : []);
+	const stream = points.flatMap((point, i) => {
+		const x = 24 + i * monthWidth;
+		const segments = channels.flatMap((channel) => {
+			const subs = subsByParent.get(channel.id);
+			if (!subs) return [{
+				value: point.totals.get(channel.id) ?? 0,
+				fill: fillFor(channel.id)
+			}];
+			return subs.map((sub) => ({
+				value: point.subTotals.get(sub.id) ?? 0,
+				fill: shadeFor(channel.id, sub.id)
+			}));
+		});
+		const heights = segments.map((segment) => segment.value / maxMagnitude * STREAM_H);
+		return segments.flatMap((segment, k) => {
+			const height = heights[k] ?? 0;
+			if (height <= 0) return [];
+			const above = heights.slice(0, k + 1).reduce((sum, value) => sum + value, 0);
+			return [el("rect", {
+				x,
+				y: 210 - above,
+				width: Math.max(1, monthWidth),
+				height,
+				fill: segment.fill
+			})];
+		});
+	});
+	const band = eras.map((era) => {
+		const x = xForMonth(era.startIndex);
+		const width = Math.max(6, (era.endIndex - era.startIndex + 1) * monthWidth - 2);
+		const dominant = era.domains[0];
+		return el("g", { class: "fade" }, el("rect", {
+			x,
+			y: BAND_Y,
+			width,
+			height: 12,
+			rx: 3,
+			fill: dominant ? fillFor(dominant.id) : theme.track
+		}), el("text", {
+			x: x + 2,
+			y: 244,
+			class: "t-tick"
+		}, textNode(monthLabel(era.startIndex))));
+	});
+	const rows = eras.map((era, index) => {
+		const y = ROW_TOP + index * ROW_H;
+		const parts = era.domains.flatMap((domain) => domain.subs.length > 0 ? domain.subs.map((sub) => ({
+			width: sub.share * BAR_WIDTH,
+			fill: shadeFor(domain.id, sub.id)
+		})) : [{
+			width: domain.share * BAR_WIDTH,
+			fill: fillFor(domain.id)
+		}]);
+		const segments = parts.flatMap((part, k) => {
+			if (part.width < 1) return [];
+			return [el("rect", {
+				x: BAR_X + parts.slice(0, k).reduce((sum, entry) => sum + entry.width, 0),
+				y: y - 11,
+				width: Math.max(0, part.width - 1),
+				height: 10,
+				rx: 3,
+				fill: part.fill
+			})];
+		});
+		return el("g", { class: "fade" }, el("text", {
+			x: 24,
+			y,
+			class: "era-label"
+		}, textNode(era.label)), el("text", {
+			x: 24,
+			y: y + 18,
+			class: "t-label"
+		}, textNode(`${era.rangeLabel} · ${era.documents.length} repositories active${era.terms.length > 0 ? ` · ${era.terms.join(" · ")}` : ""}`)), ...segments, el("text", {
+			x: 822,
+			y: y + 18,
+			class: "t-num",
+			"text-anchor": "end"
+		}, textNode(era.domains.slice(0, 4).map((domain) => `${domain.label.startsWith("Latent · ") ? `Latent · ${domain.label.slice(9).split(" / ")[0] ?? ""}` : domain.label.split(" ")[0]} ${Math.round(domain.share * 100)}%`).join("  "))));
+	});
+	const footerBaseline = ROW_TOP + eras.length * ROW_H + 10;
+	const footer = el("text", {
+		x: 24,
+		y: footerBaseline,
+		class: "t-label"
+	}, el("tspan", { class: "t-stat" }, textNode(formatInt(eras.length))), textNode(" eras across "), el("tspan", { class: "t-stat" }, textNode(formatInt(data.documents.length))), textNode(" source repositories · monthly activity-weighted, change-point segmented, LSA latent channels · shades are subcategories"));
+	return cardFrame({
+		theme,
+		icon: import_lucide.Waypoints,
+		height: footerBaseline + 24,
+		title: "Eras",
+		note: "lifetime · phases by domain, not by calendar",
+		description: `Lifetime eras for ${data.login}: ${eras.map((era) => era.label).join("; ")}.`,
+		extraCss: `.era-label{font-size:13.5px;font-weight:600;fill:${theme.fg}}`
+	}, ...guides, ...yearLines, ...stream, ...band, ...rows, footer);
 }
 // src/cards.ts
 /** @fileoverview Dispatch a card name to its renderer and place the result in an SVG document. */
 const DEFAULT_CARD_OPTIONS = {
 	languageLimit: 8,
+	eraGranularity: DEFAULT_ERA_GRANULARITY,
 	legend: DEFAULT_LEGEND
 };
 /** Build one card by id, before it is placed in a document. */
@@ -61248,6 +62592,7 @@ function buildCard(card, data, streaks, theme, options) {
 		case "repositories": return renderRepositories(data, theme);
 		case "portfolio": return renderPortfolio(data, theme);
 		case "languages": return renderLanguages(data, theme, options.languageLimit);
+		case "eras": return renderEras(data, theme, options.eraGranularity);
 		default: throw new Error(`Unknown card: ${card}`);
 	}
 }
@@ -61580,6 +62925,7 @@ const PROFILE_QUERY = `
 query Profile($login: String!, $cursor: String) {
   user(login: $login) {
     id
+    createdAt
     name
     followers { totalCount }
     mergedPullRequests: pullRequests(states: MERGED) { totalCount }
@@ -61600,6 +62946,8 @@ query Profile($login: String!, $cursor: String) {
       nodes {
         name
         nameWithOwner
+        description
+        repositoryTopics(first: 20) { nodes { topic { name } } }
         isFork
         isArchived
         createdAt
@@ -61911,6 +63259,15 @@ async function fetchProfile(token, login, options = DEFAULT_FETCH_OPTIONS) {
 	const lifetimeDays = mergeDailySeries(dailySeries).filter((day) => day.date <= today);
 	const sourceRepos = repoNodes.filter((repo) => !repo.isFork && !repo.isArchived);
 	const languages = aggregateLanguages(repoNodes);
+	const documents = sourceRepos.map((repo) => ({
+		nameWithOwner: repo.nameWithOwner,
+		name: repo.name,
+		createdAt: repo.createdAt,
+		pushedAt: repo.pushedAt,
+		description: repo.description,
+		topics: (repo.repositoryTopics?.nodes ?? []).map((node) => node.topic.name),
+		languages: (repo.languages?.edges ?? []).map((edge) => edge.node.name)
+	})).toSorted((a, b) => a.createdAt.localeCompare(b.createdAt) || a.nameWithOwner.localeCompare(b.nameWithOwner));
 	const portfolio = sourceRepos.map((repo) => ({
 		nameWithOwner: repo.nameWithOwner,
 		createdAt: repo.createdAt,
@@ -61927,6 +63284,7 @@ async function fetchProfile(token, login, options = DEFAULT_FETCH_OPTIONS) {
 	const commits = (await Promise.all(swept.map((repo) => fetchRepoCommits(token, login, repo.name, user.id, since)))).flat();
 	return {
 		login,
+		accountCreatedAt: user.createdAt,
 		name: user.name,
 		followers: user.followers.totalCount,
 		publicSourceRepos: sourceRepos.length,
@@ -61948,6 +63306,7 @@ async function fetchProfile(token, login, options = DEFAULT_FETCH_OPTIONS) {
 		topRepositories,
 		popularPullRequest,
 		repositories: portfolio,
+		documents,
 		trailingCommits
 	};
 }
@@ -62100,7 +63459,8 @@ const KNOWN_CARDS = [
 	"cadence",
 	"repositories",
 	"portfolio",
-	"languages"
+	"languages",
+	"eras"
 ];
 const THEME_IDS = ["light", "dark"];
 const DEFAULT_CARDS = KNOWN_CARDS.join(",");
@@ -62157,6 +63517,19 @@ function parseLanguageLimit(raw) {
 	if (!Number.isInteger(value) || value < 1) throw new Error(`Invalid language-limit "${trimmed}". Expected a positive integer.`);
 	return value;
 }
+const ERA_GRANULARITIES = [
+	"coarse",
+	"balanced",
+	"fine"
+];
+/** Parse `era-granularity`: one of the known presets, or the default when empty. */
+function parseEraGranularity(raw) {
+	const value = raw.trim().toLowerCase();
+	if (value === "") return DEFAULT_ERA_GRANULARITY;
+	const found = ERA_GRANULARITIES.find((g) => g === value);
+	if (found === void 0) throw new Error(`Unknown era-granularity "${value}". Valid: ${ERA_GRANULARITIES.join(", ")}.`);
+	return found;
+}
 /** Parse `commit-sweep-limit`: a non-negative integer, or the default when empty. */
 function parseCommitSweepLimit(raw) {
 	const trimmed = raw.trim();
@@ -62206,6 +63579,7 @@ function readInputs() {
 		font: getInput("font").trim() || DEFAULT_FONT,
 		monoFont: getInput("mono-font").trim() || DEFAULT_MONO_FONT,
 		languageLimit: parseLanguageLimit(getInput("language-limit")),
+		eraGranularity: parseEraGranularity(getInput("era-granularity")),
 		commitSweepLimit: parseCommitSweepLimit(getInput("commit-sweep-limit")),
 		legend: parseLegend(getInput("legend")),
 		badges: getMultilineInput("badges").map((name) => name.trim()).filter((name) => name.length > 0),
@@ -62247,6 +63621,7 @@ async function run() {
 	const themes = inputs.themeIds.map((id) => themeFor(id, inputs.palette));
 	const options = {
 		languageLimit: inputs.languageLimit,
+		eraGranularity: inputs.eraGranularity,
 		legend: inputs.legend
 	};
 	const files = /* @__PURE__ */ new Map();

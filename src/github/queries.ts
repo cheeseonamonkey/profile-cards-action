@@ -30,6 +30,7 @@ export const PROFILE_QUERY = `
 query Profile($login: String!, $cursor: String) {
   user(login: $login) {
     id
+    createdAt
     name
     followers { totalCount }
     mergedPullRequests: pullRequests(states: MERGED) { totalCount }
@@ -50,6 +51,8 @@ query Profile($login: String!, $cursor: String) {
       nodes {
         name
         nameWithOwner
+        description
+        repositoryTopics(first: 20) { nodes { topic { name } } }
         isFork
         isArchived
         createdAt
@@ -71,6 +74,7 @@ query Profile($login: String!, $cursor: String) {
 export interface ProfileQueryData {
   readonly user: {
     readonly id: string;
+    readonly createdAt: string;
     readonly name: string | null;
     readonly followers: { readonly totalCount: number };
     readonly mergedPullRequests: { readonly totalCount: number };
@@ -82,6 +86,10 @@ export interface ProfileQueryData {
       readonly nodes: readonly {
         readonly name: string;
         readonly nameWithOwner: string;
+        readonly description: string | null;
+        readonly repositoryTopics: {
+          readonly nodes: readonly { readonly topic: { readonly name: string } }[];
+        } | null;
         readonly isFork: boolean;
         readonly isArchived: boolean;
         readonly createdAt: string;

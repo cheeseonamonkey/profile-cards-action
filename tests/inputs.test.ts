@@ -65,6 +65,7 @@ describe('readInputs', () => {
       font: 'Roboto',
       monoFont: 'Roboto Mono',
       languageLimit: 8,
+      eraGranularity: 'balanced',
       commitSweepLimit: 0,
       legend: 'ramp',
       badges: [],
@@ -87,6 +88,7 @@ describe('readInputs', () => {
       'repositories',
       'portfolio',
       'languages',
+      'eras',
     ]);
     expect(inputs.layout).toBe('split');
     expect(inputs.themeIds).toEqual(['light', 'dark']);
@@ -109,7 +111,7 @@ describe('readInputs', () => {
   it('should reject an unknown card', () => {
     setInputs({ ...VALID_INPUTS, cards: 'overview,bogus' });
     expect(() => readInputs()).toThrow(
-      'Unknown card "bogus". Valid: overview, momentum, contributions, lifetime, composition, rhythm, cadence, repositories, portfolio, languages.'
+      'Unknown card "bogus". Valid: overview, momentum, contributions, lifetime, composition, rhythm, cadence, repositories, portfolio, languages, eras.'
     );
   });
 

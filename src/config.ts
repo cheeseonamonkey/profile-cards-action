@@ -1,5 +1,6 @@
 /** Card geometry shared by the card renderers. */
 
+import type { EraGranularity } from './compute/eras.js';
 import type { PaletteId } from './theme.js';
 
 /** README column width measured on github.com profile pages (2026-07-22). */
@@ -18,6 +19,12 @@ export const DEFAULT_PALETTE: PaletteId = 'green';
  * language, so raising it costs card height, not layout.
  */
 export const DEFAULT_LANGUAGE_LIMIT = 8;
+
+/**
+ * How eagerly the eras card's segmentation splits the monthly evidence
+ * stream into eras. Mirrors action.yml's `era-granularity` default.
+ */
+export const DEFAULT_ERA_GRANULARITY: EraGranularity = 'balanced';
 
 /**
  * How the magnitude ramp is labelled. Mirrors action.yml's `legend` default:

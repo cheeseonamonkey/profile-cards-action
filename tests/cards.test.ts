@@ -20,6 +20,7 @@ const CARDS = [
   'repositories',
   'portfolio',
   'languages',
+  'eras',
 ];
 
 const data: ProfileData = makeFixture();
@@ -50,6 +51,12 @@ describe('card rendering', () => {
     assertWellFormed(svg);
     expect(svg).toContain('>0</tspan> commits');
     expect(svg).not.toContain('peak');
+  });
+
+  it('renders a valid empty-state eras card when no repository carries text', () => {
+    const svg = renderCard('eras', { ...data, documents: [] }, streaks, LIGHT, fontFaceCss);
+    assertWellFormed(svg);
+    expect(svg).toContain('No era data');
   });
 
   it('is deterministic for identical input', () => {
