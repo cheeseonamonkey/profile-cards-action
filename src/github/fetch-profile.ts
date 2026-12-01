@@ -57,8 +57,11 @@ type RepoNode = NonNullable<ProfileQueryData['user']>['repositories']['nodes'][n
  * tracked separately rather than dropped — dropping it would make every
  * percentage a share of the wrong total.
  */
-function aggregateLanguages(repos: readonly RepoNode[]): { slices: LanguageSlice[]; tailBytes: number } {
-  const sources = repos.filter((repo) => !repo.isFork && !repo.isArchived);
+function aggregateLanguages(
+  repos: readonly RepoNode[],
+  population: RepoPopulation
+): { slices: LanguageSlice[]; tailBytes: number } {
+  const sources = repos.filter((repo) => inPopulation(repo, population));
   const totals = new Map<string, { color: string | null; bytes: number; repos: number }>();
   for (const repo of sources) {
     for (const edge of repo.languages?.edges ?? []) {
@@ -196,11 +199,45 @@ export interface FetchOptions {
   readonly sweepCommits: boolean;
   /** Repositories the sweep visits, most recently pushed first; 0 = no cap. */
   readonly sweepLimit: number;
+  /** Which owned repositories count as the profile's own work. */
+  readonly population: RepoPopulation;
+}
+
+/**
+ * Which owned repositories count as the profile's own work — the
+ * population every source-derived view (languages, the eras corpus)
+ * is computed over. The defaults are the long-standing rule, so an
+ * existing setup renders byte-identical output until it opts in.
+ */
+export interface RepoPopulation {
+  /** Count forks as the profile's own work. */
+  readonly includeForks: boolean;
+  /** Count archived repositories — finished work is still work. */
+  readonly includeArchived: boolean;
+  /** Repository names (with or without the owner prefix) to leave out regardless. */
+  readonly exclude: readonly string[];
+}
+
+/** The population the action has always used: originals, still maintained, nothing excluded. */
+export const DEFAULT_POPULATION: RepoPopulation = { includeForks: false, includeArchived: false, exclude: [] };
+
+/** The one population rule, shared by every source-derived view instead of restated per view. */
+export function inPopulation(
+  repo: Pick<RepoNode, 'isFork' | 'isArchived' | 'name' | 'nameWithOwner'>,
+  population: RepoPopulation
+): boolean {
+  return (
+    (population.includeForks || !repo.isFork) &&
+    (population.includeArchived || !repo.isArchived) &&
+    !population.exclude.includes(repo.nameWithOwner) &&
+    !population.exclude.includes(repo.name)
+  );
 }
 
 export const DEFAULT_FETCH_OPTIONS: FetchOptions = {
   sweepCommits: true,
   sweepLimit: DEFAULT_COMMIT_SWEEP_LIMIT,
+  population: DEFAULT_POPULATION,
 };
 
 export async function fetchProfile(
@@ -312,8 +349,8 @@ export async function fetchProfile(
   if (today === undefined) throw new Error('trailing calendar is empty');
   const lifetimeDays = mergeDailySeries(dailySeries).filter((day) => day.date <= today);
 
-  const sourceRepos = repoNodes.filter((repo) => !repo.isFork && !repo.isArchived);
-  const languages = aggregateLanguages(repoNodes);
+  const sourceRepos = repoNodes.filter((repo) => inPopulation(repo, options.population));
+  const languages = aggregateLanguages(repoNodes, options.population);
 
   // The same source population as the languages card, kept as text: one
   // document per repository, in creation order so lifetime views read

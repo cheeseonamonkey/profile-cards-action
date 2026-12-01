@@ -31,6 +31,9 @@ const VALID_INPUTS: Record<string, string> = {
   'mono-font': 'Roboto Mono',
   'language-limit': '8',
   'commit-sweep-limit': '0',
+  'include-forks': 'false',
+  'include-archived': 'false',
+  'exclude-repos': '',
   legend: 'ramp',
   badges: '',
   commit: 'true',
@@ -67,6 +70,9 @@ describe('readInputs', () => {
       languageLimit: 8,
       eraGranularity: 'balanced',
       commitSweepLimit: 0,
+      includeForks: false,
+      includeArchived: false,
+      excludeRepos: [],
       legend: 'ramp',
       badges: [],
       commit: true,
@@ -214,5 +220,35 @@ describe('readInputs', () => {
   it('should default commit to true when the input is empty', () => {
     setInputs({ ...VALID_INPUTS, commit: '' });
     expect(readInputs().commit).toBe(true);
+  });
+});
+
+describe('repository population inputs', () => {
+  beforeEach(() => {
+    setInputs(VALID_INPUTS);
+  });
+
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('defaults to the long-standing population', () => {
+    const inputs = readInputs();
+    expect(inputs.includeForks).toBe(false);
+    expect(inputs.includeArchived).toBe(false);
+    expect(inputs.excludeRepos).toEqual([]);
+  });
+
+  it('parses the population inputs', () => {
+    setInputs({
+      ...VALID_INPUTS,
+      'include-forks': 'true',
+      'include-archived': 'true',
+      'exclude-repos': 'junk, octo/secret',
+    });
+    const inputs = readInputs();
+    expect(inputs.includeForks).toBe(true);
+    expect(inputs.includeArchived).toBe(true);
+    expect(inputs.excludeRepos).toEqual(['junk', 'octo/secret']);
   });
 });

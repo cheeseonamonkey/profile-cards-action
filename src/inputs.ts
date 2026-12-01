@@ -38,6 +38,12 @@ export interface ActionInputs {
   readonly eraGranularity: EraGranularity;
   /** Repositories the commit sweep visits, most recently pushed first; 0 = no cap. */
   readonly commitSweepLimit: number;
+  /** Count forks as the profile's own work in the source population. */
+  readonly includeForks: boolean;
+  /** Count archived repositories in the source population. */
+  readonly includeArchived: boolean;
+  /** Repository names to leave out of the source population regardless. */
+  readonly excludeRepos: readonly string[];
   /** How the magnitude ramp is labelled on the cards that draw one. */
   readonly legend: LegendStyle;
   /** Badge brand names, trimmed and non-empty. */
@@ -202,13 +208,13 @@ function resolveUsername(raw: string): string {
   return username;
 }
 
-/** Read `commit`, tolerating an empty value by falling back to the default. */
-function readCommit(): boolean {
+/** Read a boolean input, tolerating an empty value by falling back to the default. */
+function readBoolean(name: string, fallback: boolean): boolean {
   // getBooleanInput throws on an empty (non-YAML-boolean) value, so gate it.
-  if (core.getInput('commit').trim() === '') {
-    return true;
+  if (core.getInput(name).trim() === '') {
+    return fallback;
   }
-  return core.getBooleanInput('commit');
+  return core.getBooleanInput(name);
 }
 
 /** Read every action input and return the validated configuration. */
@@ -230,7 +236,14 @@ export function readInputs(): ActionInputs {
     .getMultilineInput('badges')
     .map((name) => name.trim())
     .filter((name) => name.length > 0);
-  const commit = readCommit();
+  const includeForks = readBoolean('include-forks', false);
+  const includeArchived = readBoolean('include-archived', false);
+  const excludeRepos = core
+    .getInput('exclude-repos')
+    .split(',')
+    .map((name) => name.trim())
+    .filter((name) => name.length > 0);
+  const commit = readBoolean('commit', true);
   const commitMessage = core.getInput('commit-message').trim() || DEFAULT_COMMIT_MESSAGE;
 
   return {
@@ -246,6 +259,9 @@ export function readInputs(): ActionInputs {
     languageLimit,
     eraGranularity,
     commitSweepLimit,
+    includeForks,
+    includeArchived,
+    excludeRepos,
     legend,
     badges,
     commit,

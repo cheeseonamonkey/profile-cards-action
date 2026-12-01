@@ -38,6 +38,11 @@ async function run(): Promise<void> {
   const fetched = await fetchProfile(inputs.token, inputs.username, {
     sweepCommits: inputs.cards.includes('cadence'),
     sweepLimit: inputs.commitSweepLimit,
+    population: {
+      includeForks: inputs.includeForks,
+      includeArchived: inputs.includeArchived,
+      exclude: inputs.excludeRepos,
+    },
   });
   const data: ProfileData = { ...fetched, generatedAt: new Date().toISOString() };
   const streaks = computeStreaks(data.lifetimeDays);

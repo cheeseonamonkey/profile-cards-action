@@ -63093,8 +63093,8 @@ function flattenCalendar(calendar) {
 * tracked separately rather than dropped — dropping it would make every
 * percentage a share of the wrong total.
 */
-function aggregateLanguages(repos) {
-	const sources = repos.filter((repo) => !repo.isFork && !repo.isArchived);
+function aggregateLanguages(repos, population) {
+	const sources = repos.filter((repo) => inPopulation(repo, population));
 	const totals = /* @__PURE__ */ new Map();
 	for (const repo of sources) for (const edge of repo.languages?.edges ?? []) {
 		const entry = totals.get(edge.node.name);
@@ -63193,9 +63193,20 @@ function mergeDailySeries(seriesPerYear) {
 	}
 	return [...byDate.values()].toSorted((a, b) => a.date.localeCompare(b.date));
 }
+/** The population the action has always used: originals, still maintained, nothing excluded. */
+const DEFAULT_POPULATION = {
+	includeForks: false,
+	includeArchived: false,
+	exclude: []
+};
+/** The one population rule, shared by every source-derived view instead of restated per view. */
+function inPopulation(repo, population) {
+	return (population.includeForks || !repo.isFork) && (population.includeArchived || !repo.isArchived) && !population.exclude.includes(repo.nameWithOwner) && !population.exclude.includes(repo.name);
+}
 const DEFAULT_FETCH_OPTIONS = {
 	sweepCommits: true,
-	sweepLimit: 0
+	sweepLimit: 0,
+	population: DEFAULT_POPULATION
 };
 async function fetchProfile(token, login, options = DEFAULT_FETCH_OPTIONS) {
 	const profilePages = await fetchProfilePages(token, login, null);
@@ -63257,8 +63268,8 @@ async function fetchProfile(token, login, options = DEFAULT_FETCH_OPTIONS) {
 	const today = trailing.days.at(-1)?.date;
 	if (today === void 0) throw new Error("trailing calendar is empty");
 	const lifetimeDays = mergeDailySeries(dailySeries).filter((day) => day.date <= today);
-	const sourceRepos = repoNodes.filter((repo) => !repo.isFork && !repo.isArchived);
-	const languages = aggregateLanguages(repoNodes);
+	const sourceRepos = repoNodes.filter((repo) => inPopulation(repo, options.population));
+	const languages = aggregateLanguages(repoNodes, options.population);
 	const documents = sourceRepos.map((repo) => ({
 		nameWithOwner: repo.nameWithOwner,
 		name: repo.name,
@@ -63561,29 +63572,46 @@ function resolveUsername(raw) {
 	if (username === "") throw new Error("No username provided and GITHUB_REPOSITORY_OWNER is unset; set the \"username\" input.");
 	return username;
 }
-/** Read `commit`, tolerating an empty value by falling back to the default. */
-function readCommit() {
-	if (getInput("commit").trim() === "") return true;
-	return getBooleanInput("commit");
+/** Read a boolean input, tolerating an empty value by falling back to the default. */
+function readBoolean(name, fallback) {
+	if (getInput(name).trim() === "") return fallback;
+	return getBooleanInput(name);
 }
 /** Read every action input and return the validated configuration. */
 function readInputs() {
+	const token = getInput("github-token", { required: true });
+	const username = resolveUsername(getInput("username"));
+	const cards = parseCards(getInput("cards"));
+	const layout = parseLayout(getInput("layout"));
+	const outputDir = getInput("output-dir").trim() || DEFAULT_OUTPUT_DIR;
+	const themeIds = parseThemes(getInput("themes"));
+	const palette = parsePalette(getInput("palette"));
+	const font = getInput("font").trim() || DEFAULT_FONT;
+	const monoFont = getInput("mono-font").trim() || DEFAULT_MONO_FONT;
+	const languageLimit = parseLanguageLimit(getInput("language-limit"));
+	const eraGranularity = parseEraGranularity(getInput("era-granularity"));
+	const commitSweepLimit = parseCommitSweepLimit(getInput("commit-sweep-limit"));
+	const legend = parseLegend(getInput("legend"));
+	const badges = getMultilineInput("badges").map((name) => name.trim()).filter((name) => name.length > 0);
 	return {
-		token: getInput("github-token", { required: true }),
-		username: resolveUsername(getInput("username")),
-		cards: parseCards(getInput("cards")),
-		layout: parseLayout(getInput("layout")),
-		outputDir: getInput("output-dir").trim() || DEFAULT_OUTPUT_DIR,
-		themeIds: parseThemes(getInput("themes")),
-		palette: parsePalette(getInput("palette")),
-		font: getInput("font").trim() || DEFAULT_FONT,
-		monoFont: getInput("mono-font").trim() || DEFAULT_MONO_FONT,
-		languageLimit: parseLanguageLimit(getInput("language-limit")),
-		eraGranularity: parseEraGranularity(getInput("era-granularity")),
-		commitSweepLimit: parseCommitSweepLimit(getInput("commit-sweep-limit")),
-		legend: parseLegend(getInput("legend")),
-		badges: getMultilineInput("badges").map((name) => name.trim()).filter((name) => name.length > 0),
-		commit: readCommit(),
+		token,
+		username,
+		cards,
+		layout,
+		outputDir,
+		themeIds,
+		palette,
+		font,
+		monoFont,
+		languageLimit,
+		eraGranularity,
+		commitSweepLimit,
+		includeForks: readBoolean("include-forks", false),
+		includeArchived: readBoolean("include-archived", false),
+		excludeRepos: getInput("exclude-repos").split(",").map((name) => name.trim()).filter((name) => name.length > 0),
+		legend,
+		badges,
+		commit: readBoolean("commit", true),
 		commitMessage: getInput("commit-message").trim() || DEFAULT_COMMIT_MESSAGE
 	};
 }
@@ -63612,7 +63640,12 @@ async function run() {
 	const data = {
 		...await fetchProfile(inputs.token, inputs.username, {
 			sweepCommits: inputs.cards.includes("cadence"),
-			sweepLimit: inputs.commitSweepLimit
+			sweepLimit: inputs.commitSweepLimit,
+			population: {
+				includeForks: inputs.includeForks,
+				includeArchived: inputs.includeArchived,
+				exclude: inputs.excludeRepos
+			}
 		}),
 		generatedAt: (/* @__PURE__ */ new Date()).toISOString()
 	};
